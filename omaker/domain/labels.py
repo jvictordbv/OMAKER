@@ -9,6 +9,12 @@ export lives here, so there is a single source of truth.
 # Changing a model means changing its revision too (the "sha" of https://huggingface.co/api/models/<name>).
 MODEL_NAME = "SpanBERT/spanbert-base-cased"
 MODEL_REVISION = "b436fe68816aa04256692ce7e27711bf6be15513"
+# Biomedical encoder (PubMedBERT, renamed BiomedBERT): vocabulary and pretraining from PubMed. Opt-in for training
+# (configs/pure_biored_biomedbert.toml); a checkpoint records its encoder, so loading needs no setting.
+BIOMED_MODEL_NAME = "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext"
+BIOMED_MODEL_REVISION = "e1354b7a3a09615f6aba48dfad4b7a613eef7062"
+# Pinned revision of each known encoder; another encoder name loads the latest upload (revision None).
+ENCODER_REVISIONS = {MODEL_NAME: MODEL_REVISION, BIOMED_MODEL_NAME: BIOMED_MODEL_REVISION}
 
 # Biomedical NER used to find entities in raw text.
 NER_MODEL_NAME = "d4data/biomedical-ner-all"

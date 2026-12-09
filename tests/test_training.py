@@ -158,6 +158,18 @@ def test_biored_config_is_valid():
     assert cfg.splits_dir == "data/biored/splits" and cfg.save_every_steps == 50
 
 
+def test_biomedbert_config_differs_from_the_spanbert_one_only_in_encoder_and_name():
+    """Comparação justa: mesmos dados, divisão e hiperparâmetros; só o encoder (com revisão fixa) muda."""
+    from dataclasses import asdict
+
+    from omaker.domain.labels import BIOMED_MODEL_NAME, ENCODER_REVISIONS
+    from omaker.paths import project_root
+    base = asdict(load_config(project_root() / "configs" / "pure_biored.toml"))
+    bio = asdict(load_config(project_root() / "configs" / "pure_biored_biomedbert.toml"))
+    assert {k for k in base if base[k] != bio[k]} == {"name", "model_name"}
+    assert bio["model_name"] == BIOMED_MODEL_NAME and BIOMED_MODEL_NAME in ENCODER_REVISIONS
+
+
 def test_install_removes_a_stale_calibration(tmp_path, monkeypatch):
     """Um modelo novo instalado não pode herdar a calibração do modelo anterior."""
     from omaker.relations.calibration import sidecar_path
