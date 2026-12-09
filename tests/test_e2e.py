@@ -49,23 +49,28 @@ def test_pure_requires_checkpoint(docs, monkeypatch, tmp_path):
         evaluate_system("pure", docs, extract=_fake_extract)
 
 
-def test_system_environment_is_applied_and_restored(docs, monkeypatch, tmp_path):
+def test_each_system_passes_its_options_to_the_engine_without_touching_the_environment(docs, monkeypatch,
+                                                                                      tmp_path):
+    from omaker.evaluation import e2e
+
     monkeypatch.setenv("OMAKER_ENTITIES", "both")
     ckpt = tmp_path / "treinado.pt"
     ckpt.write_bytes(b"x")
     monkeypatch.setenv("OMAKER_CHECKPOINT", str(ckpt))
     seen = []
 
-    def spy(text, model):
-        seen.append((os.environ["OMAKER_ENTITIES"], os.path.exists(os.environ["OMAKER_CHECKPOINT"])))
-        return []
+    def spy(*_a, options=None, **_k):
+        seen.append((options.entities, options.relations, options.seed, dict(os.environ) == before))
+        return {}, []
 
-    evaluate_system("llm", docs, extract=spy)
-    assert set(seen) == {("llm", False)}          # relações pelo LLM mesmo havendo checkpoint
+    monkeypatch.setattr(he.HybridEngine, "extrair", staticmethod(spy))
+    before = dict(os.environ)
+    evaluate_system("llm", docs, seed=3)
+    assert set(seen) == {("llm", "llm", 3, True)}   # relações pelo LLM mesmo havendo checkpoint
     seen.clear()
-    evaluate_system("pure", docs, extract=spy)
-    assert set(seen) == {("ner", True)}
-    assert os.environ["OMAKER_ENTITIES"] == "both" and os.environ["OMAKER_CHECKPOINT"] == str(ckpt)
+    evaluate_system("both+pure", docs)
+    assert set(seen) == {("both", "pure", e2e.EVAL_SEED, True)}
+    assert dict(os.environ) == before
 
 
 def test_extrair_without_taxonomy_skips_llm_call(fake_ollama, stub_ner, monkeypatch, tmp_path):
@@ -90,15 +95,6 @@ def test_heldout_doc_reported_separately(docs):
     assert (h["tp"], h["fp"], h["fn"]) == (1, 0, 4)
 
 
-def test_both_pure_system_uses_all_entities(docs, monkeypatch, tmp_path):
-    ckpt = tmp_path / "treinado.pt"
-    ckpt.write_bytes(b"x")
-    monkeypatch.setenv("OMAKER_CHECKPOINT", str(ckpt))
-    seen = []
-    evaluate_system("both+pure", docs, extract=lambda t, m: seen.append(os.environ["OMAKER_ENTITIES"]) or [])
-    assert set(seen) == {"both"}
-
-
 def test_contamination_with_pure_training_texts(docs, monkeypatch, tmp_path):
     import torch
 
@@ -118,7 +114,7 @@ def test_no_entities_counts_as_no_prediction(monkeypatch):
         raise ValueError("No biomedical entities (drug / symptom / disease) were found in the text.")
 
     monkeypatch.setattr(he.HybridEngine, "extrair", staticmethod(boom))
-    assert e2e.default_extract("texto sem entidades", "qwen3:8b") == []
+    assert e2e.default_extract("texto sem entidades", "qwen3:8b", system="pure") == []
 
 
 def test_preconditions_checked_before_running_any_system(monkeypatch, tmp_path):
@@ -219,7 +215,7 @@ def test_biored_run_resumes_per_document(monkeypatch, tmp_path):
     data = _biored_dir(tmp_path / "data", 3)
     seen, crash = [], {"on": True}
 
-    def fake_extract(text, model):
+    def fake_extract(text, model, **_):
         seen.append(text)
         if crash["on"] and len(seen) == 2:
             raise RuntimeError("Ollama caiu")
@@ -244,7 +240,7 @@ def test_biored_run_resumes_per_document(monkeypatch, tmp_path):
 def test_biored_limit_uses_first_documents(monkeypatch, tmp_path):
     from omaker.evaluation import e2e
     data = _biored_dir(tmp_path / "data", 3)
-    monkeypatch.setattr(e2e, "default_extract", lambda text, model: [])
+    monkeypatch.setattr(e2e, "default_extract", lambda text, model, **_: [])
     run = e2e.main(["--systems", "llm", "--gold-biored", str(data), "--limit", "2",
                     "--runs-dir", str(tmp_path / "runs")])
     (res,) = json.loads((run / "results.json").read_text(encoding="utf-8"))["results"]
@@ -290,7 +286,7 @@ def test_biored_result_and_report_carry_the_document_bootstrap_ci(monkeypatch, t
     from omaker.evaluation import e2e
     data = _biored_dir(tmp_path / "data", 3)
     answers = iter([[("Cisplatin", "causes", "nephrotoxicity")], [], [("Glucose", "causes", "diabetes")]])
-    monkeypatch.setattr(e2e, "default_extract", lambda text, model: next(answers))
+    monkeypatch.setattr(e2e, "default_extract", lambda text, model, **_: next(answers))
     run = e2e.main(["--systems", "llm", "--gold-biored", str(data), "--runs-dir", str(tmp_path / "runs")])
     (res,) = json.loads((run / "results.json").read_text(encoding="utf-8"))["results"]
     lo, hi = res["strict_ci"]
@@ -304,7 +300,7 @@ def test_exclude_pmids_drops_biored_documents_before_the_limit(monkeypatch, tmp_
     data = _biored_dir(tmp_path / "data", 3)
     excl = tmp_path / "excluir.txt"
     excl.write_text("# vistos no treino\nPMID:1\n", encoding="utf-8")
-    monkeypatch.setattr(e2e, "default_extract", lambda text, model: [])
+    monkeypatch.setattr(e2e, "default_extract", lambda text, model, **_: [])
     run = e2e.main(["--systems", "llm", "--gold-biored", str(data), "--exclude-pmids", str(excl), "--limit", "1",
                     "--runs-dir", str(tmp_path / "runs")])
     saved = json.loads((run / "results.json").read_text(encoding="utf-8"))

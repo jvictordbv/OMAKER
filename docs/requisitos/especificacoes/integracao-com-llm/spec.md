@@ -112,9 +112,9 @@ Fonte: `omaker/llm/client.py` ; Verificado por: `tests/test_llm_client.py::test_
 
 ### Requisito: Semente do LLM (LLM-08)
 
-O sistema DEVE enviar ao Ollama a semente de `OMAKER_LLM_SEED` quando ela estiver definida ([CFG-05](../configuracao/spec.md)) e NÃO DEVE enviar semente quando ela não estiver.
+O sistema DEVE enviar ao Ollama a semente passada ao cliente (`OllamaClient(seed=...)`) ou, sem ela, a de `OMAKER_LLM_SEED` quando estiver definida ([CFG-05](../configuracao/spec.md)); NÃO DEVE enviar semente quando nenhuma das duas existir.
 
-Fonte: `omaker/llm/client.py`, `omaker/config.py` ; Verificado por: `tests/test_e2e.py::test_llm_seed_sent_to_ollama`
+Fonte: `omaker/llm/client.py`, `omaker/config.py` ; Verificado por: `tests/test_e2e.py::test_llm_seed_sent_to_ollama`, `tests/test_hybrid_engine.py::test_explicit_client_seed_wins_over_the_environment`
 
 #### Cenário: semente definida
 

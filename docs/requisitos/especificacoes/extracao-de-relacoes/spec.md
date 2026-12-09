@@ -100,9 +100,9 @@ Fonte: `omaker/relations/model.py` ; Verificado por: `tests/test_relation_extrac
 
 ### Requisito: Escolha do classificador (REL-07)
 
-O sistema DEVE usar o PURE quando o checkpoint existir no caminho padrão ([CFG-04](../configuracao/spec.md)); se ele faltar, DEVE tentar baixá-lo ([MOD-24](../modelo-de-relacoes/spec.md)) e, se ainda faltar, DEVE classificar os pares com o LLM.
+O sistema DEVE usar o PURE quando o checkpoint existir no caminho padrão ([CFG-04](../configuracao/spec.md)); se ele faltar, DEVE tentar baixá-lo ([MOD-24](../modelo-de-relacoes/spec.md)) e, se ainda faltar, DEVE classificar os pares com o LLM. Quem chama o motor pode fixar o modo em `ExtractionOptions.relations`: com `llm`, o motor NÃO DEVE carregar nem baixar o checkpoint; com `pure`, DEVE falhar se o checkpoint faltar, em vez de cair no LLM.
 
-Fonte: `omaker/pipeline/engine.py` ; Verificado por: `tests/test_hybrid_engine.py::test_missing_checkpoint_is_downloaded_before_falling_back_to_the_llm`
+Fonte: `omaker/pipeline/engine.py` ; Verificado por: `tests/test_hybrid_engine.py::test_missing_checkpoint_is_downloaded_before_falling_back_to_the_llm`, `tests/test_hybrid_engine.py::test_options_override_the_environment_and_llm_mode_never_touches_the_checkpoint`, `tests/test_hybrid_engine.py::test_pure_mode_requires_the_checkpoint`, `tests/test_hybrid_engine.py::test_invalid_options_are_rejected`
 
 #### Cenário: sem checkpoint e sem internet
 

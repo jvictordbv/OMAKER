@@ -30,6 +30,7 @@ Qualidades que valem para o sistema inteiro. Cada requisito tem um critério ver
 | RNF-22 | Licenciamento | AGPL-3.0-only no código e no executável |
 | RNF-23 | Idioma | Entrada em inglês, interface em português |
 | RNF-24 | Reprodutibilidade | Modelos do Hugging Face com revisão fixa |
+| RNF-25 | Manutenibilidade | Núcleo sem a interface |
 
 ## Privacidade
 
@@ -346,3 +347,15 @@ Fonte: `omaker/domain/labels.py` (`MODEL_REVISION`, `BIOMED_MODEL_REVISION`, `BI
 - **DADO** o autor do NER publica uma versão nova do modelo
 - **QUANDO** o OMAKER carrega o NER
 - **ENTÃO** ele continua usando o commit fixado
+
+### Requisito: Núcleo sem a interface (RNF-25)
+
+Os módulos do núcleo (tudo em `omaker/` fora de `omaker/ui/` e `omaker/__main__.py`) NÃO DEVEM importar o Qt (PySide6), para que a avaliação, o treino e o motor rodem num servidor sem interface gráfica. As opções de cada extração DEVEM ir ao motor como parâmetros (`ExtractionOptions`), e não por variáveis de ambiente alteradas durante a execução.
+
+Fonte: `omaker/pipeline/engine.py`, `omaker/evaluation/e2e.py`, `omaker/evaluation/llm_batch.py` ; Verificado por: `tests/test_core_without_qt.py::test_core_modules_do_not_import_qt`, `tests/test_e2e.py::test_each_system_passes_its_options_to_the_engine_without_touching_the_environment`
+
+#### Cenário: avaliação sem interface
+
+- **DADO** um processo que importa todos os módulos do núcleo
+- **QUANDO** a importação termina
+- **ENTÃO** nenhum módulo do PySide6 foi carregado

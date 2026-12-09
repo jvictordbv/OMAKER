@@ -212,7 +212,6 @@ sequenceDiagram
   participant M as e2e.main
   participant R as pasta runs
   participant S as evaluate_system
-  participant ENV as system_environment
   participant E as HybridEngine.extrair
   participant G as score_doc
 
@@ -226,19 +225,19 @@ sequenceDiagram
   else execucao nova
     M->>R: cria a pasta e grava results.json vazio
   end
-  M->>M: OMAKER_LLM_SEED igual a 0
+  M->>M: semente de --seed, padrão 0
   loop cada sistema
     alt sistema ja em results.json
       M->>M: pula
     else
       M->>R: le partial do sistema, se houver
       M->>S: evaluate_system(nome, docs, done, on_doc)
-      S->>ENV: aplica OMAKER_ENTITIES e, se preciso, um checkpoint inexistente
+      S->>S: ExtractionOptions do sistema: entidades, relações e semente
       loop cada documento
         alt documento ja no parcial
           S->>S: reaproveita as previsoes
         else
-          S->>E: extrair(texto, temperatura 0, with_taxonomy False)
+          S->>E: extrair(texto, temperatura 0, with_taxonomy False, options)
           alt LLMError
             E-->>S: erro registrado, documento sem previsoes
           else
@@ -248,14 +247,13 @@ sequenceDiagram
         end
         S->>G: score_doc(documento, previsoes)
       end
-      ENV-->>S: restaura o ambiente
       S-->>M: totais, por documento, erros e contaminacao
       M->>R: results.json, report.md, apaga o partial
     end
   end
 ```
 
-- `system_environment` força o sistema escolhido: `OMAKER_ENTITIES` para a fonte das entidades e, nos sistemas cujas relações vêm do LLM, um `OMAKER_CHECKPOINT` que não existe, para o motor não usar o PURE (`tests/test_e2e.py::test_system_environment_is_applied_and_restored`). O download automático continua possível nesse caminho; em teste, `OMAKER_NO_DOWNLOAD=1` o desliga (`tests/conftest.py`).
+- Cada sistema vira um `ExtractionOptions` passado ao motor: a fonte das entidades, o modo das relações (`llm` ou `pure`) e a semente. O processo não tem o ambiente alterado, e com `relations="llm"` o motor não carrega nem baixa o checkpoint (`tests/test_e2e.py::test_each_system_passes_its_options_to_the_engine_without_touching_the_environment`).
 - Um documento em que o LLM falha não entra no parcial, então a retomada tenta de novo (`tests/test_e2e.py::test_llm_error_counts_as_no_prediction_and_is_recorded`, `tests/test_e2e.py::test_biored_run_resumes_per_document`).
 - Mudou o modelo ou o checkpoint, a retomada é recusada (`tests/test_e2e.py::test_resume_refuses_a_different_model`).
 - Resultado de referência no teste do BioRED (100 resumos, 164 pares químico e doença), F1 estrito: `pure` 0,13; `both+pure` 0,09; `ner+llm` 0,16; `llm` 0,19.

@@ -13,7 +13,9 @@ Sistemas comparados (baselines):
 - both+pure: entidades pelo NER e pelo LLM, relações pelo PURE (compara o classificador com ner+llm
   usando as mesmas entidades).
 A taxonomia não é pedida ao LLM aqui: ela não entra na métrica. O LLM roda com temperatura 0 e semente
-fixa (OMAKER_LLM_SEED). Os totais saem para todos os documentos e, à parte, só para os held-out.
+fixa (--seed). Fonte de entidades, modo das relações e semente vão ao motor como parâmetros
+(ExtractionOptions), sem mexer no ambiente do processo. Os totais saem para todos os documentos e, à parte,
+só para os held-out.
 Para os sistemas com PURE, as frases do gabarito são comparadas com os textos de treino guardados no
 checkpoint (contaminação). O F1 estrito sai com intervalo de confiança de 95% por bootstrap de documentos.
 Com o teste do BioRED, `--exclude-pmids` tira resumos que um modelo pode ter visto no treino (por exemplo,
@@ -24,10 +26,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import subprocess
 import sys
-from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
@@ -45,10 +45,10 @@ GOLD_SAMPLES = Path(__file__).parent / "gold" / "samples.json"
 TRAIN_HINT = "uv run python -m omaker.relations.train --config configs/pure_base.toml --install"
 
 SYSTEMS = {
-    "llm": {"OMAKER_ENTITIES": "llm", "relations": "llm"},
-    "ner+llm": {"OMAKER_ENTITIES": "both", "relations": "llm"},
-    "pure": {"OMAKER_ENTITIES": "ner", "relations": "pure"},
-    "both+pure": {"OMAKER_ENTITIES": "both", "relations": "pure"},
+    "llm": {"entities": "llm", "relations": "llm"},
+    "ner+llm": {"entities": "both", "relations": "llm"},
+    "pure": {"entities": "ner", "relations": "pure"},
+    "both+pure": {"entities": "both", "relations": "pure"},
 }
 EVAL_SEED = 0
 EVAL_TEMPERATURE = 0.0
@@ -92,30 +92,15 @@ def _lenient(gold, preds) -> PRF:
     return PRF(precision, recall, f1, hit, len(preds) - matched, len(gold) - hit)
 
 
-@contextmanager
-def system_environment(name: str):
-    """Aplica o ambiente do sistema durante a avaliação e restaura o anterior depois."""
-    spec = SYSTEMS[name]
-    changes = {"OMAKER_ENTITIES": spec["OMAKER_ENTITIES"]}
-    if spec["relations"] == "llm":  # força as relações pelo LLM mesmo que exista um checkpoint treinado
-        changes["OMAKER_CHECKPOINT"] = str(project_root() / "runs" / "_sem-checkpoint-para-baseline-llm.pt")
-    saved = {k: os.environ.get(k) for k in changes}
-    os.environ.update(changes)
+def default_extract(text: str, model: str, system: str, seed: int | None = EVAL_SEED) -> list[tuple[str, str, str]]:
+    """Triplas de um texto pelo motor, com as opções do sistema avaliado passadas explicitamente (DT-23)."""
+    from omaker.pipeline.engine import ExtractionOptions, HybridEngine
+
+    spec = SYSTEMS[system]
+    options = ExtractionOptions(entities=spec["entities"], relations=spec["relations"], seed=seed)
     try:
-        yield
-    finally:
-        for key, value in saved.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
-
-
-def default_extract(text: str, model: str) -> list[tuple[str, str, str]]:
-    from omaker.pipeline.engine import HybridEngine
-
-    try:
-        _tax, triples = HybridEngine.extrair(text, model, EVAL_TEMPERATURE, lambda _msg: None, with_taxonomy=False)
+        _tax, triples = HybridEngine.extrair(text, model, EVAL_TEMPERATURE, lambda _msg: None, with_taxonomy=False,
+                                             options=options)
     except ValueError as err:
         if "No biomedical entities" in str(err):  # nenhuma entidade: o sistema não previu nada neste documento
             return []
@@ -166,13 +151,12 @@ def _evaluate_biored(name, docs, extract, model, done, on_doc) -> dict:
     tp = fp = fn = ignored = 0
     per_doc: list[dict] = []
     errors: dict[str, str] = {}
-    with system_environment(name):
-        for doc in docs:
-            preds = _predict(doc, extract, model, done, on_doc, errors)
-            s = score_doc(doc, preds)
-            tp, fp, fn, ignored = tp + s.tp, fp + s.fp, fn + s.fn, ignored + s.ignored
-            per_doc.append({"doc": doc.id, "strict": asdict(_prf(s.tp, s.fp, s.fn)), "ignored": s.ignored,
-                            "predicted": [list(p) for p in preds], **_error_field(doc, errors)})
+    for doc in docs:
+        preds = _predict(doc, extract, model, done, on_doc, errors)
+        s = score_doc(doc, preds)
+        tp, fp, fn, ignored = tp + s.tp, fp + s.fp, fn + s.fn, ignored + s.ignored
+        per_doc.append({"doc": doc.id, "strict": asdict(_prf(s.tp, s.fp, s.fn)), "ignored": s.ignored,
+                        "predicted": [list(p) for p in preds], **_error_field(doc, errors)})
     total = asdict(_prf(tp, fp, fn))
     result = {"system": name, "strict": total, "strict_ci": _strict_ci(per_doc), "heldout_strict": total,
               "lenient": total, "traps_hit": [], "ignored": ignored, "llm_errors": len(errors), "per_doc": per_doc}
@@ -210,9 +194,11 @@ def _predict(doc, extract, model, done, on_doc, errors: dict) -> list[tuple]:
 
 
 def evaluate_system(name: str, docs, extract=None, model: str = "qwen3:8b", temperature: float = 0.0,
-                    done: dict | None = None, on_doc=None) -> dict:
+                    done: dict | None = None, on_doc=None, seed: int | None = EVAL_SEED) -> dict:
     check_preconditions([name])
-    extract = extract or default_extract
+    if extract is None:
+        def extract(text, model):
+            return default_extract(text, model, system=name, seed=seed)
     if docs and isinstance(docs[0], BioredGoldDoc):
         return _evaluate_biored(name, docs, extract, model, done, on_doc)
     per_doc: list[dict] = []
@@ -221,21 +207,20 @@ def evaluate_system(name: str, docs, extract=None, model: str = "qwen3:8b", temp
     tp = fp = fn = 0
     held = [0, 0, 0]
     lenient_preds, lenient_gold = [], []
-    with system_environment(name):
-        for doc in docs:
-            preds = _predict(doc, extract, model, done, on_doc, errors)
-            strict = set_prf({strict_key(*g) for g in doc.triples}, {strict_key(*p) for p in preds})
-            tp, fp, fn = tp + strict.tp, fp + strict.fp, fn + strict.fn
-            if doc.heldout:
-                held = [held[0] + strict.tp, held[1] + strict.fp, held[2] + strict.fn]
-            lenient_preds += [(doc.id, p) for p in preds]
-            lenient_gold += [(doc.id, g) for g in doc.triples]
-            for p in preds:
-                why = next((w for s, o, w in doc.traps if _same(p[0], s) and _same(p[2], o)), None)
-                if why:
-                    traps_hit.append({"doc": doc.id, "pred": list(p), "why": why})
-            per_doc.append({"doc": doc.id, "strict": asdict(strict), "lenient": asdict(_lenient(doc.triples, preds)),
-                            "predicted": [list(p) for p in preds], **_error_field(doc, errors)})
+    for doc in docs:
+        preds = _predict(doc, extract, model, done, on_doc, errors)
+        strict = set_prf({strict_key(*g) for g in doc.triples}, {strict_key(*p) for p in preds})
+        tp, fp, fn = tp + strict.tp, fp + strict.fp, fn + strict.fn
+        if doc.heldout:
+            held = [held[0] + strict.tp, held[1] + strict.fp, held[2] + strict.fn]
+        lenient_preds += [(doc.id, p) for p in preds]
+        lenient_gold += [(doc.id, g) for g in doc.triples]
+        for p in preds:
+            why = next((w for s, o, w in doc.traps if _same(p[0], s) and _same(p[2], o)), None)
+            if why:
+                traps_hit.append({"doc": doc.id, "pred": list(p), "why": why})
+        per_doc.append({"doc": doc.id, "strict": asdict(strict), "lenient": asdict(_lenient(doc.triples, preds)),
+                        "predicted": [list(p) for p in preds], **_error_field(doc, errors)})
     total_strict = _prf(tp, fp, fn)
     by_doc_gold = {d.id: d.triples for d in docs}
     matched = sum(any(lenient_match(p, g) for g in by_doc_gold[d]) for d, p in lenient_preds)
@@ -353,33 +338,25 @@ def main(argv=None) -> Path:
         (run / "results.json").write_text(json.dumps({"metadata": metadata, "results": []}, ensure_ascii=False,
                                                      indent=1), encoding="utf-8")
     done = {r["system"] for r in results}
-    previous_seed = os.environ.get("OMAKER_LLM_SEED")
-    os.environ["OMAKER_LLM_SEED"] = str(args.seed)
-    try:
-        for name in args.systems:  # grava depois de cada sistema: uma falha não perde os anteriores
-            if name in done:
-                print(f"{name}: já avaliado em {run.name}, pulando.")
-                continue
-            partial_path = run / f"partial-{name.replace('+', '_')}.json"
-            partial = json.loads(partial_path.read_text(encoding="utf-8")) if partial_path.exists() else {}
+    for name in args.systems:  # grava depois de cada sistema: uma falha não perde os anteriores
+        if name in done:
+            print(f"{name}: já avaliado em {run.name}, pulando.")
+            continue
+        partial_path = run / f"partial-{name.replace('+', '_')}.json"
+        partial = json.loads(partial_path.read_text(encoding="utf-8")) if partial_path.exists() else {}
 
-            def save_doc(doc_id, preds, partial=partial, partial_path=partial_path):
-                partial[doc_id] = [list(p) for p in preds]   # ponto de retomada por documento
-                tmp = partial_path.with_suffix(".part")
-                tmp.write_text(json.dumps(partial, ensure_ascii=False), encoding="utf-8")
-                tmp.replace(partial_path)
+        def save_doc(doc_id, preds, partial=partial, partial_path=partial_path):
+            partial[doc_id] = [list(p) for p in preds]   # ponto de retomada por documento
+            tmp = partial_path.with_suffix(".part")
+            tmp.write_text(json.dumps(partial, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(partial_path)
 
-            results.append(evaluate_system(name, docs, model=args.model, temperature=EVAL_TEMPERATURE,
-                                           done=partial, on_doc=save_doc))
-            (run / "results.json").write_text(json.dumps({"metadata": metadata, "results": results},
-                                                         ensure_ascii=False, indent=1), encoding="utf-8")
-            (run / "report.md").write_text(_report(results, args.gold, args.model, metadata), encoding="utf-8")
-            partial_path.unlink(missing_ok=True)
-    finally:
-        if previous_seed is None:
-            os.environ.pop("OMAKER_LLM_SEED", None)
-        else:
-            os.environ["OMAKER_LLM_SEED"] = previous_seed
+        results.append(evaluate_system(name, docs, model=args.model, temperature=EVAL_TEMPERATURE,
+                                       done=partial, on_doc=save_doc, seed=args.seed))
+        (run / "results.json").write_text(json.dumps({"metadata": metadata, "results": results},
+                                                     ensure_ascii=False, indent=1), encoding="utf-8")
+        (run / "report.md").write_text(_report(results, args.gold, args.model, metadata), encoding="utf-8")
+        partial_path.unlink(missing_ok=True)
     print((run / "report.md").read_text(encoding="utf-8"))
     print(f"Resultados em {run}")
     return run

@@ -254,7 +254,7 @@ def test_llm_client_is_created_once_when_needed(fake_ollama, stub_ner, monkeypat
     monkeypatch.setattr(he, "default_checkpoint_path", lambda: tmp_path / "nao-existe.pt")
     created = []
 
-    def make(modelo, temp, log):
+    def make(modelo, temp, log, seed=None):
         created.append(modelo)
         return OllamaClient("qwen3:8b", fake_ollama.host)
 
@@ -264,3 +264,49 @@ def test_llm_client_is_created_once_when_needed(fake_ollama, stub_ner, monkeypat
     ner = stub_ner([ent("Aspirin", "DRUG"), ent("stroke", "DISEASE")])
     he.HybridEngine.extrair(TEXT, "qwen3:8b", 0.1, lambda _m: None, ner=ner)   # relações e taxonomia pelo LLM
     assert created == ["qwen3:8b"]
+
+
+# ---- opções explícitas (DT-23): a avaliação e a interface não precisam mexer em os.environ ----------------
+def test_options_override_the_environment_and_llm_mode_never_touches_the_checkpoint(fake_ollama, stub_ner,
+                                                                                     monkeypatch, tmp_path):
+    from omaker.relations import download
+    from omaker.relations import model as pure_model
+
+    monkeypatch.setenv("OMAKER_ENTITIES", "llm")   # as opções valem mais que o ambiente
+    ckpt = tmp_path / "treinado.pt"
+    ckpt.write_bytes(b"x")
+    monkeypatch.setattr(he, "default_checkpoint_path", lambda: ckpt)
+    monkeypatch.setattr(download, "ensure_pure_checkpoint",
+                        lambda *a, **k: (_ for _ in ()).throw(AssertionError("não deveria baixar")))
+    monkeypatch.setattr(pure_model.RelationExtractorPURE, "load",
+                        classmethod(lambda *a, **k: (_ for _ in ()).throw(AssertionError("não deveria carregar"))))
+    fake_ollama.script[:] = [json.dumps({"results": [{"id": 0, "relation": "prevents"}]})]
+    ner = stub_ner([ent("Aspirin", "DRUG"), ent("stroke", "DISEASE")])
+    options = he.ExtractionOptions(entities="ner", relations="llm", seed=5)
+    _tax, triples = he.HybridEngine.extrair(TEXT, "qwen3:8b", 0.1, lambda _m: None, ner=ner, with_taxonomy=False,
+                                            client=OllamaClient("qwen3:8b", fake_ollama.host, seed=5),
+                                            options=options)
+    assert [(t[0], t[2], t[3]) for t in triples] == [("Aspirin", "prevents", "stroke")]
+    assert fake_ollama.calls[-1]["options"]["seed"] == 5
+
+
+def test_pure_mode_requires_the_checkpoint(stub_ner, monkeypatch, tmp_path):
+    monkeypatch.setenv("OMAKER_NO_DOWNLOAD", "1")
+    ner = stub_ner([ent("Aspirin", "DRUG"), ent("stroke", "DISEASE")])
+    options = he.ExtractionOptions(entities="ner", relations="pure", checkpoint=tmp_path / "nao-existe.pt")
+    with pytest.raises(FileNotFoundError, match="relations='pure'"):
+        he.HybridEngine.extrair(TEXT, "qwen3:8b", 0.1, lambda _m: None, ner=ner, with_taxonomy=False,
+                                options=options)
+
+
+@pytest.mark.parametrize("kwargs", [{"entities": "nerr"}, {"relations": "pur"}])
+def test_invalid_options_are_rejected(kwargs):
+    with pytest.raises(ValueError, match="inválido"):
+        he.ExtractionOptions(**kwargs)
+
+
+def test_explicit_client_seed_wins_over_the_environment(fake_ollama, monkeypatch):
+    monkeypatch.setenv("OMAKER_LLM_SEED", "7")
+    fake_ollama.script[:] = [json.dumps({"ok": True})]
+    OllamaClient("qwen3:8b", fake_ollama.host, seed=2).chat_json("s", "u", {"type": "object"})
+    assert fake_ollama.calls[-1]["options"]["seed"] == 2

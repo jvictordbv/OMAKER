@@ -44,9 +44,9 @@ Fonte: `omaker/evaluation/metrics.py`, `omaker/relations/train.py` ; Verificado 
 
 ### Requisito: Sistemas comparados (AVA-04)
 
-O sistema DEVE avaliar os sistemas `llm` (entidades e relações pelo LLM), `ner+llm` (entidades das duas fontes, relações pelo LLM), `pure` (entidades pelo NER, relações pelo PURE) e `both+pure` (entidades das duas fontes, relações pelo PURE), aplicando o ambiente de cada um durante a avaliação e restaurando o anterior depois; nos sistemas de relações pelo LLM, o checkpoint DEVE ser desviado para um caminho inexistente.
+O sistema DEVE avaliar os sistemas `llm` (entidades e relações pelo LLM), `ner+llm` (entidades das duas fontes, relações pelo LLM), `pure` (entidades pelo NER, relações pelo PURE) e `both+pure` (entidades das duas fontes, relações pelo PURE), passando a fonte de entidades, o modo das relações e a semente ao motor como parâmetros (`ExtractionOptions`), sem alterar `os.environ`; nos sistemas de relações pelo LLM, o motor NÃO DEVE carregar nem baixar o checkpoint do PURE.
 
-Fonte: `omaker/evaluation/e2e.py` ; Verificado por: `tests/test_e2e.py::test_system_environment_is_applied_and_restored`, `tests/test_e2e.py::test_both_pure_system_uses_all_entities`
+Fonte: `omaker/evaluation/e2e.py` ; Verificado por: `tests/test_e2e.py::test_each_system_passes_its_options_to_the_engine_without_touching_the_environment`, `tests/test_hybrid_engine.py::test_options_override_the_environment_and_llm_mode_never_touches_the_checkpoint`
 
 #### Cenário: baseline do LLM com checkpoint presente
 
@@ -82,9 +82,9 @@ Fonte: `omaker/pipeline/engine.py`, `omaker/evaluation/e2e.py` ; Verificado por:
 
 ### Requisito: LLM determinístico na avaliação (AVA-07)
 
-O sistema DEVE rodar o LLM com temperatura 0 e com a semente de `--seed` (padrão 0) durante a avaliação, restaurando depois o `OMAKER_LLM_SEED` anterior.
+O sistema DEVE rodar o LLM com temperatura 0 e com a semente de `--seed` (padrão 0) durante a avaliação, passando a semente ao motor e ao cliente do Ollama como parâmetro, sem alterar `OMAKER_LLM_SEED`.
 
-Fonte: `omaker/evaluation/e2e.py`, `omaker/llm/client.py` ; Verificado por: `tests/test_e2e.py::test_llm_seed_sent_to_ollama`, `tests/test_e2e.py::test_results_written_after_each_system_with_metadata`
+Fonte: `omaker/evaluation/e2e.py`, `omaker/llm/client.py` ; Verificado por: `tests/test_e2e.py::test_llm_seed_sent_to_ollama`, `tests/test_hybrid_engine.py::test_explicit_client_seed_wins_over_the_environment`, `tests/test_e2e.py::test_each_system_passes_its_options_to_the_engine_without_touching_the_environment`, `tests/test_e2e.py::test_results_written_after_each_system_with_metadata`
 
 #### Cenário: metadados da execução
 
