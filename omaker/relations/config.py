@@ -30,6 +30,9 @@ class TrainConfig:
     # com o BioRED, cujos resumos de validação e de teste são tirados deles. extra_negatives inclui também os pares sem relação desses corpora.
     extra_corpora: tuple[str, ...] = ()
     extra_negatives: bool = False
+    # Treino em duas etapas: começa dos pesos de um checkpoint do PURE (model.pt de outro treino, com o mesmo encoder)
+    # em vez dos pesos pré-treinados do encoder. Caminho relativo à raiz do repositório.
+    init_checkpoint: str = ""
 
 
 def load_config(path) -> TrainConfig:

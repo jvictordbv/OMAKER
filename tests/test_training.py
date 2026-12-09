@@ -185,3 +185,67 @@ def test_config_reads_extra_corpora_as_a_tuple(tmp_path):
     path.write_text('[train]\nextra_corpora = ["bc5cdr"]\nextra_negatives = true\n', encoding="utf-8")
     cfg = load_config(path)
     assert cfg.extra_corpora == ("bc5cdr",) and cfg.extra_negatives is True
+
+
+def _pure_checkpoint(path, model, model_name="fake", rel2id=REL2ID):
+    torch.save({"state_dict": model.state_dict(), "model_name": model_name, "rel2id": rel2id}, path)
+
+
+def test_init_checkpoint_starts_training_from_its_weights(tmp_path, monkeypatch):
+    """Duas etapas: os pesos do checkpoint chegam ao modelo antes da primeira época."""
+    import omaker.relations.train as train_mod
+
+    start = FakeModel()
+    with torch.no_grad():
+        for p in start.parameters():
+            p.fill_(0.5)
+    ckpt = tmp_path / "etapa1.pt"
+    _pure_checkpoint(ckpt, start)
+    loaded = {}
+    real = train_mod._load_initial_weights
+
+    def spy(model, config):
+        real(model, config)
+        loaded["weights"] = [p.detach().clone() for p in model.parameters()]
+
+    monkeypatch.setattr(train_mod, "_load_initial_weights", spy)
+    run = run_training(_config(tmp_path, model_name="fake", init_checkpoint=str(ckpt)), model_factory=FakeModel)
+    assert all(torch.all(w == 0.5) for w in loaded["weights"])
+    assert load_config(run / "config.toml").init_checkpoint == str(ckpt)
+    assert str(ckpt) in (run / "report.md").read_text(encoding="utf-8")
+
+
+def test_init_checkpoint_with_another_encoder_or_labels_is_refused(tmp_path):
+    ckpt = tmp_path / "outro.pt"
+    _pure_checkpoint(ckpt, FakeModel(), model_name="outro-encoder")
+    with pytest.raises(ValueError, match="encoder"):
+        run_training(_config(tmp_path, model_name="fake", init_checkpoint=str(ckpt)), model_factory=FakeModel)
+    _pure_checkpoint(ckpt, FakeModel(), rel2id={"x": 0})
+    with pytest.raises(ValueError, match="rótulos"):
+        run_training(_config(tmp_path, model_name="fake", init_checkpoint=str(ckpt)), model_factory=FakeModel)
+    with pytest.raises(FileNotFoundError):
+        run_training(_config(tmp_path, model_name="fake", init_checkpoint=str(tmp_path / "nao-existe.pt")), model_factory=FakeModel)
+
+
+def test_new_encoder_configs_differ_from_the_biomedbert_one_only_where_intended():
+    """BioLinkBERT: só o encoder muda. Duas etapas: só o nome; os pesos iniciais vêm de --init-checkpoint."""
+    from dataclasses import asdict
+
+    from omaker.domain.labels import BIOLINK_MODEL_NAME, ENCODER_REVISIONS
+    from omaker.paths import project_root
+    configs = project_root() / "configs"
+    bio = asdict(load_config(configs / "pure_biored_biomedbert.toml"))
+    link = asdict(load_config(configs / "pure_biored_biolinkbert.toml"))
+    two = asdict(load_config(configs / "pure_biored_duas_etapas.toml"))
+    assert {k for k in bio if bio[k] != link[k]} == {"name", "model_name"}
+    assert link["model_name"] == BIOLINK_MODEL_NAME and BIOLINK_MODEL_NAME in ENCODER_REVISIONS
+    assert {k for k in bio if bio[k] != two[k]} == {"name"}
+
+
+def test_cli_init_checkpoint_overrides_the_toml(tmp_path, monkeypatch):
+    import omaker.relations.train as train_mod
+
+    seen = {}
+    monkeypatch.setattr(train_mod, "run_training", lambda config, install, command: seen.update(c=config, cmd=command))
+    train_mod.main(["--config", "configs/pure_biored_duas_etapas.toml", "--init-checkpoint", "runs/x/model.pt"])
+    assert seen["c"].init_checkpoint == "runs/x/model.pt" and "--init-checkpoint runs/x/model.pt" in seen["cmd"]

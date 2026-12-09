@@ -48,6 +48,13 @@ As duas variantes ficam abaixo do treino só com o BioRED, nas duas divisões. L
 
 - Um corpus a mais só ajuda se os rótulos tiverem o mesmo significado. Corpora rotulados automaticamente (GAD, EU-ADR) teriam o mesmo problema, maior.
 
+## Andamento
+
+- 2026-12-09: treino em duas etapas (`configs/pure_biored_duas_etapas.toml` com `--init-checkpoint`): ajuste fino só no BioRED a partir dos pesos de um treino com BioRED + BC5CDR.
+  - A partir do treino com CID e pares sem relação: validação 0,774 (IC 0,732 a 0,812), teste 0,811 (IC 0,770 a 0,850), `treats` 0,685 no teste (`runs/20261209-031647-pure-biored-duas-etapas`).
+  - A partir do treino só com CID: a execução parou na terceira época, sem mensagem de erro, com validação de 0,779 e 0,770 nas duas primeiras (`runs/20261209-031331-pure-biored-duas-etapas`, retomável com `--resume`).
+  - Nenhuma passa os 0,796 de validação do BiomedBERT treinado só no BioRED. A decisão continua Descartada.
+
 ## Referências
 
 - `omaker/relations/bc5cdr.py`, `omaker/relations/train.py` (`_with_extra_corpora`), `configs/pure_biored_bc5cdr.toml`, `configs/pure_biored_bc5cdr_negativos.toml`.

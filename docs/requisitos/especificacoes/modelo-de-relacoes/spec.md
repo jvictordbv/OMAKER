@@ -8,9 +8,9 @@ Produzir, de forma reproduzível, o classificador de relações usado pelo pipel
 
 ### Requisito: Configuração do treino (MOD-01)
 
-O sistema DEVE ler a configuração do treino da seção `[train]` de um arquivo TOML, com os valores padrão de `TrainConfig` para as chaves ausentes, e DEVE recusar o arquivo que tiver uma chave desconhecida, citando-a.
+O sistema DEVE ler a configuração do treino da seção `[train]` de um arquivo TOML, com os valores padrão de `TrainConfig` para as chaves ausentes, e DEVE recusar o arquivo que tiver uma chave desconhecida, citando-a. Com `init_checkpoint` (ou `--init-checkpoint` na linha de comando, que prevalece sobre o TOML), o treino DEVE começar dos pesos desse checkpoint do PURE (treino em duas etapas), DEVE recusá-lo se ele não existir, se tiver outro encoder ou outros rótulos, e DEVE registrar o caminho na configuração gravada e no relatório.
 
-Fonte: `omaker/relations/config.py`, `configs/pure_biored.toml`, `configs/pure_biored_biomedbert.toml` ; Verificado por: `tests/test_training.py::test_load_config_reads_toml_and_rejects_unknown_key`, `tests/test_training.py::test_biored_config_is_valid`, `tests/test_training.py::test_biomedbert_config_differs_from_the_spanbert_one_only_in_encoder_and_name`
+Fonte: `omaker/relations/config.py`, `omaker/relations/train.py` (`_load_initial_weights`), `configs/pure_biored.toml`, `configs/pure_biored_biomedbert.toml`, `configs/pure_biored_biolinkbert.toml`, `configs/pure_biored_duas_etapas.toml` ; Verificado por: `tests/test_training.py::test_load_config_reads_toml_and_rejects_unknown_key`, `tests/test_training.py::test_biored_config_is_valid`, `tests/test_training.py::test_biomedbert_config_differs_from_the_spanbert_one_only_in_encoder_and_name`, `tests/test_training.py::test_new_encoder_configs_differ_from_the_biomedbert_one_only_where_intended`, `tests/test_training.py::test_init_checkpoint_starts_training_from_its_weights`, `tests/test_training.py::test_init_checkpoint_with_another_encoder_or_labels_is_refused`, `tests/test_training.py::test_cli_init_checkpoint_overrides_the_toml`
 
 #### Cenário: chave com erro de digitação
 
@@ -29,6 +29,12 @@ Fonte: `omaker/relations/config.py`, `configs/pure_biored.toml`, `configs/pure_b
 - **DADO** o arquivo `configs/pure_biored_biomedbert.toml`
 - **QUANDO** ele é comparado com `configs/pure_biored.toml`
 - **ENTÃO** só `name` e `model_name` mudam, e o encoder tem revisão fixa
+
+#### Cenário: duas etapas com outro encoder
+
+- **DADO** um `init_checkpoint` treinado com o SpanBERT e uma configuração com o BiomedBERT
+- **QUANDO** o treino começa
+- **ENTÃO** ele falha antes da primeira época, citando os dois encoders
 
 ### Requisito: Artefatos de cada treino (MOD-02)
 

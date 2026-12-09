@@ -1,0 +1,18 @@
+# Treino em duas etapas: a etapa 1 treina com BioRED + BC5CDR (configs/pure_biored_bc5cdr.toml), a etapa 2
+# ajusta só no BioRED a partir dos pesos da etapa 1. Mesmos hiperparâmetros de configs/pure_biored_biomedbert.toml.
+# Uso: uv run python -m omaker.relations.train --config configs/pure_biored_duas_etapas.toml --init-checkpoint runs/<etapa 1>/model.pt
+# Se cair: uv run python -m omaker.relations.train --resume runs/<pasta>
+[train]
+name = "pure-biored-duas-etapas"
+data_path = "data/biored"
+splits_dir = "data/biored/splits"
+model_name = "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext"
+seed = 42
+epochs = 5
+lr_encoder = 2e-5
+lr_classifier = 1e-3
+weight_decay = 0.01
+batch_size = 8
+grad_accum = 1
+runs_dir = "runs"
+save_every_steps = 50
