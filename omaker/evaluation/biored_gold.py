@@ -17,8 +17,9 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from omaker.corpora.pubtator import BIORED_FILES as OFFICIAL_FILES
+from omaker.corpora.pubtator import Document, parse_pubtator
 from omaker.ontology.alignment import norm_term
-from omaker.relations.biored import OFFICIAL_FILES, Document, parse_pubtator
 
 CHEMICAL, DISEASE = "ChemicalEntity", "DiseaseOrPhenotypicFeature"
 ACCEPTED = {"Positive_Correlation": {"causes"}, "Negative_Correlation": {"treats", "prevents"}}

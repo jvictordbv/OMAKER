@@ -10,7 +10,7 @@ Liga cada requisito ao código que o implementa e aos testes que o verificam. Os
 - [Atualização de ontologia](#atualização-de-ontologia) (10 requisitos)
 - [Sinônimos](#sinônimos) (9 requisitos)
 - [Integração com LLM](#integração-com-llm) (10 requisitos)
-- [Modelo de relações](#modelo-de-relações) (31 requisitos)
+- [Modelo de relações](#modelo-de-relações) (32 requisitos)
 - [Avaliação](#avaliação) (27 requisitos)
 - [Interface](#interface) (12 requisitos)
 - [Distribuição](#distribuição) (9 requisitos)
@@ -19,7 +19,7 @@ Liga cada requisito ao código que o implementa e aos testes que o verificam. Os
 - [Requisitos sem teste automatizado](#requisitos-sem-teste-automatizado)
 - [Requisitos com cobertura parcial](#requisitos-com-cobertura-parcial)
 
-Total: 187 requisitos (163 funcionais e 24 não funcionais); 186 com pelo menos um teste automatizado.
+Total: 188 requisitos (164 funcionais e 24 não funcionais); 187 com pelo menos um teste automatizado.
 
 ## Extração de entidades
 
@@ -138,7 +138,7 @@ Total: 187 requisitos (163 funcionais e 24 não funcionais); 186 com pelo menos 
 | [MOD-10](especificacoes/modelo-de-relacoes/spec.md#requisito-retomada-sem-o-que-retomar-mod-10) Retomada sem o que retomar | `omaker/relations/train.py` | `test_training.py::test_resume_of_finished_run_does_nothing`<br>`test_training.py::test_resume_without_checkpoint_fails_clearly` |
 | [MOD-11](especificacoes/modelo-de-relacoes/spec.md#requisito-divisão-ausente-mod-11) Divisão ausente | `omaker/relations/train.py` | `test_training.py::test_missing_splits_dir_fails_clearly` |
 | [MOD-12](especificacoes/modelo-de-relacoes/spec.md#requisito-instalação-explícita-do-checkpoint-mod-12) Instalação explícita do checkpoint | `omaker/relations/train.py` | `test_training.py::test_gui_checkpoint_untouched_without_install`<br>`test_training.py::test_install_removes_a_stale_calibration` |
-| [MOD-13](especificacoes/modelo-de-relacoes/spec.md#requisito-leitura-do-formato-pubtator-mod-13) Leitura do formato PubTator | `omaker/relations/biored.py` | `test_biored.py::test_parse_pubtator_reads_text_mentions_and_relations`<br>`test_biored.py::test_parse_pubtator_rejects_offsets_that_do_not_match_the_text`<br>`test_biored.py::test_parse_pubtator_rejects_a_relation_with_an_id_that_has_no_mention`<br>`test_biored.py::test_parse_pubtator_keeps_biored_variant_ids_with_vertical_bars`<br>`test_bc5cdr.py::test_parse_reads_bc5cdr_composite_mentions_cid_relations_and_drops_unnormalized_ids` |
+| [MOD-13](especificacoes/modelo-de-relacoes/spec.md#requisito-leitura-do-formato-pubtator-mod-13) Leitura do formato PubTator | `omaker/corpora/pubtator.py` | `test_biored.py::test_parse_pubtator_reads_text_mentions_and_relations`<br>`test_biored.py::test_parse_pubtator_rejects_offsets_that_do_not_match_the_text`<br>`test_biored.py::test_parse_pubtator_rejects_a_relation_with_an_id_that_has_no_mention`<br>`test_biored.py::test_parse_pubtator_keeps_biored_variant_ids_with_vertical_bars`<br>`test_bc5cdr.py::test_parse_reads_bc5cdr_composite_mentions_cid_relations_and_drops_unnormalized_ids` |
 | [MOD-14](especificacoes/modelo-de-relacoes/spec.md#requisito-download-do-biored-mod-14) Download do BioRED | `omaker/relations/biored.py` | `test_biored.py::test_download_extracts_only_pubtator_and_skips_when_done`<br>`test_biored.py::test_download_interrupted_leaves_no_zip_and_retries`<br>`test_biored.py::test_download_reuses_existing_zip`<br>`test_biored.py::test_load_biored_missing_file_says_how_to_get_it` |
 | [MOD-15](especificacoes/modelo-de-relacoes/spec.md#requisito-conversão-do-biored-mod-15) Conversão do BioRED | `omaker/relations/biored.py` | `test_biored.py::test_document_examples_maps_labels_per_sentence`<br>`test_biored.py::test_document_examples_use_sentence_relative_spans_and_omaker_types`<br>`test_biored.py::test_pair_split_across_sentences_gives_no_example`<br>`test_biored.py::test_load_biored_uses_official_parts`<br>`test_biored.py::test_cli_writes_splits` |
 | [MOD-16](especificacoes/modelo-de-relacoes/spec.md#requisito-amostra-para-conferência-manual-mod-16) Amostra para conferência manual | `omaker/relations/biored.py` | `test_biored.py::test_review_sample_is_balanced_csv` |
@@ -157,6 +157,7 @@ Total: 187 requisitos (163 funcionais e 24 não funcionais); 186 com pelo menos 
 | [MOD-29](especificacoes/modelo-de-relacoes/spec.md#requisito-treino-validação-e-teste-sem-resumo-em-comum-mod-29) Treino, validação e teste sem resumo em comum | `omaker/relations/biored.py`, `omaker/domain/pmids.py` | `test_biored.py::test_load_biored_refuses_an_abstract_in_two_parts`<br>`test_pmids.py::test_check_disjoint_names_the_parts_that_share_pmids`<br>`test_pmids.py::test_normalize_pmid_accepts_common_spellings` |
 | [MOD-30](especificacoes/modelo-de-relacoes/spec.md#requisito-bc5cdr-como-dados-extras-de-treino-mod-30) BC5CDR como dados extras de treino | `omaker/relations/bc5cdr.py`, `omaker/relations/biored.py` | `test_bc5cdr.py::test_training_examples_keep_only_cid_positives_and_drop_heldout_abstracts`<br>`test_bc5cdr.py::test_training_examples_with_negatives_add_no_relation_pairs`<br>`test_bc5cdr.py::test_training_examples_say_how_to_download`<br>`test_bc5cdr.py::test_download_checks_sha256_and_extracts_only_the_three_files`<br>`test_bc5cdr.py::test_download_with_wrong_sha256_leaves_nothing` |
 | [MOD-31](especificacoes/modelo-de-relacoes/spec.md#requisito-treino-com-corpora-extras-sem-vazamento-mod-31) Treino com corpora extras sem vazamento | `omaker/relations/train.py`, `omaker/relations/config.py`, `omaker/relations/biored.py` | `test_bc5cdr.py::test_training_with_bc5cdr_adds_examples_without_heldout_abstracts`<br>`test_bc5cdr.py::test_unknown_extra_corpus_is_refused`<br>`test_training.py::test_config_reads_extra_corpora_as_a_tuple` |
+| [MOD-32](especificacoes/modelo-de-relacoes/spec.md#requisito-integridade-dos-corpora-mod-32) Integridade dos corpora | `omaker/corpora/integrity.py`, `.github/workflows/ci.yml` | `test_integrity.py::test_clean_file_has_no_errors_or_warnings`<br>`test_integrity.py::test_repeated_document_and_repeated_relation_are_errors`<br>`test_integrity.py::test_unreadable_file_and_non_numeric_pmid_are_errors`<br>`test_integrity.py::test_self_relation_missing_id_and_repeated_mention_are_counted_warnings`<br>`test_integrity.py::test_pmid_in_two_splits_and_missing_file_are_errors`<br>`test_integrity.py::test_leak_list_must_match_the_biored_test_abstracts_seen_by_bc5cdr`<br>`test_integrity.py::test_check_all_and_main_exit_code` |
 
 ## Avaliação
 

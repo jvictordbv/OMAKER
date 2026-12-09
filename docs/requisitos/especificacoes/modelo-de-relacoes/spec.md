@@ -186,7 +186,7 @@ Fonte: `omaker/relations/train.py` ; Verificado por: `tests/test_training.py::te
 
 O sistema DEVE ler os arquivos PubTator do BioRED e do BC5CDR (título, resumo, menções, inclusive as compostas do BC5CDR, e relações com ou sem a coluna de novidade), separando os ids de uma menção por vírgula no BioRED (cujos ids de variante contêm `|`) e por `|` no BC5CDR, onde `-1` quer dizer sem id; e DEVE recusar o documento em que o trecho indicado pelas posições de uma menção não bate com o texto da menção, ou em que uma relação cita um id que nenhuma menção do documento tem.
 
-Fonte: `omaker/relations/biored.py` ; Verificado por: `tests/test_biored.py::test_parse_pubtator_reads_text_mentions_and_relations`, `tests/test_biored.py::test_parse_pubtator_rejects_offsets_that_do_not_match_the_text`, `tests/test_biored.py::test_parse_pubtator_rejects_a_relation_with_an_id_that_has_no_mention`, `tests/test_biored.py::test_parse_pubtator_keeps_biored_variant_ids_with_vertical_bars`, `tests/test_bc5cdr.py::test_parse_reads_bc5cdr_composite_mentions_cid_relations_and_drops_unnormalized_ids`
+Fonte: `omaker/corpora/pubtator.py` ; Verificado por: `tests/test_biored.py::test_parse_pubtator_reads_text_mentions_and_relations`, `tests/test_biored.py::test_parse_pubtator_rejects_offsets_that_do_not_match_the_text`, `tests/test_biored.py::test_parse_pubtator_rejects_a_relation_with_an_id_that_has_no_mention`, `tests/test_biored.py::test_parse_pubtator_keeps_biored_variant_ids_with_vertical_bars`, `tests/test_bc5cdr.py::test_parse_reads_bc5cdr_composite_mentions_cid_relations_and_drops_unnormalized_ids`
 
 #### Cenário: posições erradas
 
@@ -450,3 +450,15 @@ Fonte: `omaker/relations/train.py` (`_with_extra_corpora`), `omaker/relations/co
 - **DADO** um resumo do BC5CDR com o mesmo PMID de um resumo de teste do BioRED
 - **QUANDO** o treino com `extra_corpora = ["bc5cdr"]` monta os dados
 - **ENTÃO** esse resumo não entra no treino, e o manifesto conta-o em `excluded_documents`
+
+### Requisito: Integridade dos corpora (MOD-32)
+
+O sistema DEVE oferecer `python -m omaker.corpora.integrity` (com `--download` para baixar antes), que checa o BioRED e o BC5CDR em `data/` e sai com código 1 se houver erro. São erros: arquivo que o leitor PubTator recusa, PMID inválido ou fora da forma numérica, documento repetido no arquivo, relação repetida, PMID em mais de uma divisão do mesmo corpus e lista `biored_test_em_bc5cdr.txt` diferente dos resumos de teste do BioRED que estão no treino ou na validação do BC5CDR. São avisos, somados por arquivo: relação de um id com ele mesmo, menção sem id de conceito e menção repetida. O CI DEVE rodar essa checagem com os corpora baixados.
+
+Fonte: `omaker/corpora/integrity.py`, `.github/workflows/ci.yml` (job `dados`) ; Verificado por: `tests/test_integrity.py::test_clean_file_has_no_errors_or_warnings`, `tests/test_integrity.py::test_repeated_document_and_repeated_relation_are_errors`, `tests/test_integrity.py::test_unreadable_file_and_non_numeric_pmid_are_errors`, `tests/test_integrity.py::test_self_relation_missing_id_and_repeated_mention_are_counted_warnings`, `tests/test_integrity.py::test_pmid_in_two_splits_and_missing_file_are_errors`, `tests/test_integrity.py::test_leak_list_must_match_the_biored_test_abstracts_seen_by_bc5cdr`, `tests/test_integrity.py::test_check_all_and_main_exit_code`
+
+#### Cenário: lista de vazamento desatualizada
+
+- **DADO** um resumo de teste do BioRED que está no treino do BC5CDR e não está em `biored_test_em_bc5cdr.txt`
+- **QUANDO** a checagem roda
+- **ENTÃO** ela acusa a lista como desatualizada, cita o PMID e sai com código 1
