@@ -18,7 +18,7 @@ import random
 import shutil
 import subprocess
 from collections import Counter
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -147,6 +147,7 @@ def _report(config, metrics, manifest, device, command) -> str:
         *(f"| Treino extra: {name} | {i['documents']} resumos ({i['excluded_documents']} tirados por estarem na "
           f"validação ou no teste do BioRED), {i['counts']}, negativos: {'sim' if i['negatives'] else 'não'} |"
           for name, i in manifest.get("extra_train", {}).items()),
+        *([f"| Pesos iniciais | {config.init_checkpoint} |"] if config.init_checkpoint else []),
         "",
         "Comando exato:",
         "",
@@ -243,6 +244,21 @@ def _with_extra_corpora(config: TrainConfig, splits: Splits) -> Splits:
     return Splits(train, splits.dev, splits.test, {**splits.manifest, "counts": counts, "extra_train": extra})
 
 
+def _load_initial_weights(model, config: TrainConfig) -> None:
+    """Treino em duas etapas: copia os pesos de um checkpoint do PURE antes da primeira época."""
+    path = _from_root(config.init_checkpoint)
+    if not path.exists():
+        raise FileNotFoundError(f"init_checkpoint {path} não existe.")
+    ckpt = torch.load(path, map_location="cpu", weights_only=True)
+    if ckpt.get("model_name") != config.model_name:
+        raise ValueError(f"init_checkpoint usa o encoder {ckpt.get('model_name')!r}, e a configuração pede "
+                         f"{config.model_name!r}.")
+    if ckpt.get("rel2id") != REL2ID:
+        raise ValueError("init_checkpoint tem outros rótulos de relação; não serve de ponto de partida.")
+    model.load_state_dict(ckpt["state_dict"])
+    print(f"Pesos iniciais de {path}.")
+
+
 def run_training(config: TrainConfig, model_factory=None, device=None, install: bool = False,
                  command: str = "") -> Path:
     set_seeds(config.seed)
@@ -292,6 +308,8 @@ def _train(run: Path, config: TrainConfig, splits: Splits, model_factory, device
 
     history, best_f1, best_epoch, best_dev = [], -1.0, 0, None
     start_epoch, skip, resumed_loss = 1, 0, 0.0
+    if state is None and config.init_checkpoint:
+        _load_initial_weights(model, config)
     if state is not None:
         model.load_state_dict(state["model"])
         optimizer.load_state_dict(state["optimizer"])
@@ -381,11 +399,16 @@ def main(argv=None) -> Path:
     ap.add_argument("--config", help="arquivo TOML com a seção [train]")
     ap.add_argument("--install", action="store_true", help="copia o melhor checkpoint para o caminho usado pela GUI")
     ap.add_argument("--resume", metavar="PASTA_DO_RUN", help="continua um treino interrompido (runs/<pasta>)")
+    ap.add_argument("--init-checkpoint", metavar="MODEL_PT",
+                    help="treino em duas etapas: começa dos pesos deste model.pt (substitui init_checkpoint do TOML)")
     args = ap.parse_args(argv)
     if args.resume:
         return resume_training(args.resume, install=args.install)
     config = load_config(args.config) if args.config else TrainConfig()
+    if args.init_checkpoint:
+        config = replace(config, init_checkpoint=args.init_checkpoint)
     command = "uv run python -m omaker.relations.train" + (f" --config {args.config}" if args.config else "") \
+        + (f" --init-checkpoint {args.init_checkpoint}" if args.init_checkpoint else "") \
         + (" --install" if args.install else "")
     return run_training(config, install=args.install, command=command)
 
