@@ -53,7 +53,7 @@ class SynonymDetector:
         labels = clustering.fit_predict(matriz_dist)
 
         # ETAPA D: Organização dos Grupos
-        grupos = {}
+        grupos: dict[int, list[str]] = {}
         for termo, label in zip(conceitos, labels, strict=False):
             grupos.setdefault(int(label), []).append(termo)
 

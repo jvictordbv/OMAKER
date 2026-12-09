@@ -306,7 +306,8 @@ def _train(run: Path, config: TrainConfig, splits: Splits, model_factory, device
     scheduler = get_linear_schedule_with_warmup(optimizer, int(0.1 * total_steps), total_steps)
     criterion = nn.CrossEntropyLoss()
 
-    history, best_f1, best_epoch, best_dev = [], -1.0, 0, None
+    history, best_f1, best_epoch = [], -1.0, 0
+    best_dev: tuple[list[str], list[str]] | None = None
     start_epoch, skip, resumed_loss = 1, 0, 0.0
     if state is None and config.init_checkpoint:
         _load_initial_weights(model, config)
@@ -364,9 +365,10 @@ def _train(run: Path, config: TrainConfig, splits: Splits, model_factory, device
     # Teste: uma única vez, com o checkpoint da melhor época.
     model.load_state_dict(torch.load(run / "model.pt", map_location=device, weights_only=True)["state_dict"])
     test_golds, test_preds = predict_labels(model, test_set, config.batch_size)
+    assert best_dev is not None, "nenhuma época avaliada na validação"
     metrics = {
         "best_epoch": best_epoch,
-        "dev": _scores(*best_dev, seed=config.seed),
+        "dev": _scores(best_dev[0], best_dev[1], seed=config.seed),
         "test": _scores(test_golds, test_preds, seed=config.seed),
         "history": history,
         "split_manifest": splits.manifest,

@@ -205,7 +205,9 @@ Um ponto em aberto, descrito na [seção 11](11-riscos-e-debito-tecnico.md): `Re
 | Dublês em vez de serviços | Um servidor HTTP local imita o Ollama (`fake_ollama`), um NER de mentira devolve entidades fixas (`stub_ner`), e uma fixture automática liga `OMAKER_NO_DOWNLOAD=1` para nenhum teste baixar o checkpoint | `tests/conftest.py` |
 | Interface sem tela | `QT_QPA_PLATFORM=offscreen` no CI | `.github/workflows/ci.yml` |
 | Lint | ruff com as regras E, F, W, B, I, UP e BLE, linha de 120, E501 desligada | `pyproject.toml` |
-| CI | Em todo push e pull request, no Windows: `uv sync --extra dev`, `ruff check .` e a suíte rápida | `.github/workflows/ci.yml` |
+| Tipos | mypy no modo padrão sobre `omaker/`, sem erros | `[tool.mypy]` em `pyproject.toml` |
+| Cobertura | pytest-cov na suíte rápida, mínimo de 90% sem a interface | `[tool.coverage.run]` em `pyproject.toml`, `.github/workflows/ci.yml` |
+| CI | Em todo push e pull request, no Windows: `uv sync --extra dev --extra dspy`, `mypy`, `ruff check .` e a suíte rápida com cobertura | `.github/workflows/ci.yml` |
 | Executável | Montado e conferido com `--self-check` numa tag `v*`, em execução manual e em PRs que mexem no empacotamento | `.github/workflows/exe.yml`, `omaker/self_check.py`; `tests/test_self_check.py::test_self_check_passes_from_source` |
 | Guardas de empacotamento | O `.spec` é Python válido, lista todos os dados do pacote, leva a `LICENSE`, e a versão bate com a do `pyproject.toml` | `tests/test_packaging.py` |
 | Pre-commit | ruff com `--fix`, verificações de arquivo e a suíte rápida antes de cada commit | `.pre-commit-config.yaml` |

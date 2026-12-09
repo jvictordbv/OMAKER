@@ -12,6 +12,7 @@ import os
 from dataclasses import dataclass
 
 from omaker.config import entity_source
+from omaker.domain.entities import Entity
 from omaker.domain.labels import BASE_CLASSES, DEFAULT_CONFIDENCE_THRESHOLD, NO_RELATION, RELATION_DOMAIN
 from omaker.llm.client import DEFAULT_MODEL, LLMClient, LLMError, OllamaClient
 from omaker.llm.entities import extract_entities_llm, merge_entities
@@ -86,17 +87,18 @@ class HybridEngine:
         source = entity_source()
         # O Ollama só é conferido se alguma etapa for usar o LLM. Quando já se sabe que vai (entidades pelo LLM ou
         # taxonomia), confere logo, antes do NER; senão, só se as relações caírem no LLM (sem checkpoint do PURE).
-        clients = [client]
+        clients: list[LLMClient | None] = [client]
 
         def llm() -> LLMClient:
-            if clients[0] is None:
-                clients[0] = HybridEngine._client(modelo_llm, temp_llm, log)
-            return clients[0]
+            current = clients[0]
+            if current is None:
+                current = clients[0] = HybridEngine._client(modelo_llm, temp_llm, log)
+            return current
 
         if source in ("llm", "both") or with_taxonomy:
             llm()
 
-        entities = []
+        entities: list[Entity] = []
         if source in ("ner", "both"):
             log("> [NER] Detecting biomedical entities...")
             ner_model = ner or BiomedicalNER()
@@ -134,7 +136,7 @@ class HybridEngine:
                 preds, threshold = HybridEngine._relations_pure(pairs, log, checkpoint)
             else:
                 preds, threshold = classify_pairs(llm(), pairs, temp_llm, log), 0.0
-            best = {}
+            best: dict[tuple[str, str, str], tuple] = {}
             for p, (rel, conf) in zip(pairs, preds, strict=False):
                 if rel == NO_RELATION or (conf is not None and conf < threshold):
                     continue

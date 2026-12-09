@@ -172,7 +172,7 @@ class SettingsPage(QWidget):
 
     # ---- leitores usados pelas páginas de trabalho
     def uri_base(self) -> str:
-        return self.configuracoes.value("uri_base", "") or DEFAULT_URI_BASE
+        return str(self.configuracoes.value("uri_base", "") or DEFAULT_URI_BASE)
 
     def modelo(self) -> str:
         return self.combo_modelo.currentText()
@@ -184,4 +184,4 @@ class SettingsPage(QWidget):
         return self.input_diretorio.text()
 
     def caminho_protege(self) -> str:
-        return self.configuracoes.value("caminho_protege", "")
+        return str(self.configuracoes.value("caminho_protege", "") or "")

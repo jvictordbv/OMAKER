@@ -85,7 +85,7 @@ flowchart LR
   manual["execucao manual"]
 
   subgraph ci["ci.yml, job testes, windows-latest"]
-    c1["checkout e setup-uv"] --> c2["uv sync --extra dev"] --> c3["ruff check"] --> c4["pytest suite rapida"]
+    c1["checkout e setup-uv"] --> c2["uv sync --extra dev"] --> c2b["mypy"] --> c3["ruff check"] --> c4["pytest suite rapida, cobertura de 90%"]
   end
 
   subgraph exejob["exe.yml, job exe, windows-latest, ate 60 min"]
@@ -105,7 +105,7 @@ flowchart LR
 
 | Workflow | Gatilho | O que faz | Permissões |
 |---|---|---|---|
-| `.github/workflows/ci.yml` | Todo `push` e `pull_request` | Instala com `uv sync --extra dev`, roda `uv run ruff check .` e `uv run pytest -q -m "not slow and not ollama"` (224 testes, sem rede), com `QT_QPA_PLATFORM=offscreen` | `contents: read` |
+| `.github/workflows/ci.yml` | Todo `push` e `pull_request` | Instala com `uv sync --extra dev --extra dspy`, roda `uv run mypy`, `uv run ruff check .` e `uv run pytest -q -m "not slow and not ollama"` (sem rede) com cobertura mínima de 90% (`PYTEST_ADDOPTS`), com `QT_QPA_PLATFORM=offscreen` | `contents: read` |
 | `.github/workflows/exe.yml`, job `exe` | `workflow_dispatch`, tag `v*` e PRs que mexem em `OMAKER.spec`, `OMAKER.py`, `omaker/__main__.py`, `omaker/self_check.py`, `pyproject.toml`, `uv.lock` ou no próprio workflow | Monta o `.exe` com o PyInstaller, roda `OMAKER.exe --self-check`, mostra o tamanho, compacta em `OMAKER-windows.zip` e guarda como artefato por 14 dias | `contents: read` |
 | `.github/workflows/exe.yml`, job `release` | Só quando o ref é uma tag `v*`, depois do job `exe` | Baixa o artefato, cria a Release da tag se ela não existir e anexa o `.zip` | `contents: write`, só neste job |
 

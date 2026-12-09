@@ -1,5 +1,7 @@
 """Execução do motor em segundo plano, compartilhada pelas páginas Gerador e Atualizador."""
-from PySide6.QtWidgets import QMessageBox
+from typing import TYPE_CHECKING
+
+from PySide6.QtWidgets import QMessageBox, QWidget
 
 from omaker.domain.text import looks_non_english
 from omaker.ui.workers import PipelineWorker
@@ -7,13 +9,28 @@ from omaker.ui.workers import PipelineWorker
 AVISO_IDIOMA = "O texto deve estar em inglês: os modelos de entidades e de relações foram treinados em inglês."
 
 
-class PipelineRunnerMixin:
+if TYPE_CHECKING:   # para a checagem de tipos, o mixin é um QWidget (as páginas herdam dos dois)
+    _MixinBase = QWidget
+else:
+    _MixinBase = object
+
+
+class PipelineRunnerMixin(_MixinBase):
     """Mixin para QWidget. A página define btn_cancelar, _log_widget(), _run_button(), _ao_concluir(resultado)
     e MSG_CANCELADO.
 
     Os sinais do worker vão para métodos ligados ao próprio widget, que vive na thread da interface;
     assim os slots rodam nela e nunca tocam widgets a partir da thread do worker.
     """
+
+    if TYPE_CHECKING:   # o que a página define (só para a checagem de tipos; em tempo de execução vale o da página)
+        from PySide6.QtWidgets import QPushButton, QTextEdit
+
+        btn_cancelar: QPushButton
+
+        def _log_widget(self) -> QTextEdit: ...
+        def _run_button(self) -> QPushButton: ...
+        def _ao_concluir(self, resultado) -> None: ...
 
     worker: PipelineWorker | None = None
     silencioso = False   # True quando a janela está fechando: nenhuma caixa de diálogo

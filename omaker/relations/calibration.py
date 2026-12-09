@@ -128,6 +128,7 @@ def calibrate(run, device: str | None = None) -> dict:
     test = collect_logits(model, _samples(splits.test))
 
     d_logits, d_labels, d_valid = dev
+    t_logits, t_labels, t_valid = test
     temperature = fit_temperature(d_logits[d_valid], d_labels[d_valid])
     d_conf, d_pred = confidences(d_logits, temperature)
     d_conf = torch.where(d_valid, d_conf, torch.zeros_like(d_conf))
@@ -137,12 +138,12 @@ def calibrate(run, device: str | None = None) -> dict:
     result = {
         "checkpoint": str(checkpoint), "temperature": temperature, "threshold": threshold,
         "dev": {"n": len(d_labels), "micro_f1_at_threshold": dev_f1,
-                "before": _summary(*dev, 1.0, CURRENT_THRESHOLD),
-                "after": _summary(*dev, temperature, threshold)},
-        "test": {"n": len(test[1]),
-                 "before": _summary(*test, 1.0, CURRENT_THRESHOLD),
-                 "after": _summary(*test, temperature, threshold),
-                 "no_threshold": _summary(*test, 1.0, 0.0)},
+                "before": _summary(d_logits, d_labels, d_valid, 1.0, CURRENT_THRESHOLD),
+                "after": _summary(d_logits, d_labels, d_valid, temperature, threshold)},
+        "test": {"n": len(t_labels),
+                 "before": _summary(t_logits, t_labels, t_valid, 1.0, CURRENT_THRESHOLD),
+                 "after": _summary(t_logits, t_labels, t_valid, temperature, threshold),
+                 "no_threshold": _summary(t_logits, t_labels, t_valid, 1.0, 0.0)},
     }
     (run / "calibration.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
     (run / "calibration.md").write_text(report(result), encoding="utf-8")

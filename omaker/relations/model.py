@@ -131,9 +131,9 @@ class RelationExtractorPURE(nn.Module):
             s_idx.append(int(s_pos[0]) if ok else 0)
             o_idx.append(int(o_pos[0]) if ok else 0)
 
-        s_idx = torch.tensor(s_idx, device=device)
-        o_idx = torch.tensor(o_idx, device=device)
-        pair = torch.cat([hidden[rows, s_idx], hidden[rows, o_idx]], dim=-1)
+        s_pos_t = torch.tensor(s_idx, device=device)
+        o_pos_t = torch.tensor(o_idx, device=device)
+        pair = torch.cat([hidden[rows, s_pos_t], hidden[rows, o_pos_t]], dim=-1)
         logits = self.classifier(pair)
         return logits, torch.tensor(valid, device=device)
 
