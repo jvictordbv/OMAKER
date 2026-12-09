@@ -17,6 +17,7 @@ import platform
 import random
 import shutil
 import subprocess
+from collections import Counter
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
@@ -143,6 +144,9 @@ def _report(config, metrics, manifest, device, command) -> str:
         f"| Hiperparâmetros | épocas {config.epochs}, lr encoder {config.lr_encoder}, lr classificador "
         f"{config.lr_classifier}, weight decay {config.weight_decay}, batch {config.batch_size} |",
         f"| Seed | {config.seed} |",
+        *(f"| Treino extra: {name} | {i['documents']} resumos ({i['excluded_documents']} tirados por estarem na "
+          f"validação ou no teste do BioRED), {i['counts']}, negativos: {'sim' if i['negatives'] else 'não'} |"
+          for name, i in manifest.get("extra_train", {}).items()),
         "",
         "Comando exato:",
         "",
@@ -200,16 +204,43 @@ def _save_resume_point(run: Path, **state) -> None:
     tmp.replace(run / "last.pt")
 
 
+EXTRA_CORPORA = ("bc5cdr",)
+
+
 def _load_splits_for(config: TrainConfig) -> Splits:
     if config.splits_dir:
         splits_dir = _from_root(config.splits_dir)
         if not splits_dir.exists():
             raise FileNotFoundError(f"splits_dir '{splits_dir}' não existe. Para o BioRED, gere com: "
                                     f"uv run python -m omaker.relations.biored --download")
-        return load_splits(splits_dir)
-    data_path = _from_root(config.data_path)
-    return split_examples(load_examples(data_path), seed=config.seed, fractions=config.fractions,
-                          source_sha256=sha256_of(data_path))
+        splits = load_splits(splits_dir)
+    else:
+        data_path = _from_root(config.data_path)
+        splits = split_examples(load_examples(data_path), seed=config.seed, fractions=config.fractions,
+                                source_sha256=sha256_of(data_path))
+    return _with_extra_corpora(config, splits)
+
+
+def _with_extra_corpora(config: TrainConfig, splits: Splits) -> Splits:
+    """Acrescenta ao treino os corpora extras, sem os resumos de validação e de teste do BioRED."""
+    if not config.extra_corpora:
+        return splits
+    unknown = sorted(set(config.extra_corpora) - set(EXTRA_CORPORA))
+    if unknown:
+        raise ValueError(f"corpus extra desconhecido: {', '.join(unknown)} (aceitos: {', '.join(EXTRA_CORPORA)})")
+    from omaker.relations import bc5cdr
+    from omaker.relations.biored import heldout_pmids
+
+    biored_dir = _from_root(config.data_path)
+    heldout = heldout_pmids(biored_dir)
+    excluded = heldout["dev"] | heldout["test"]
+    train, extra = list(splits.train), {}
+    for name in config.extra_corpora:   # data/biored e data/bc5cdr ficam lado a lado
+        examples, info = bc5cdr.training_examples(biored_dir.parent / name, excluded, config.extra_negatives)
+        train += examples
+        extra[name] = info
+    counts = {**splits.manifest["counts"], "train": dict(sorted(Counter(e.relation for e in train).items()))}
+    return Splits(train, splits.dev, splits.test, {**splits.manifest, "counts": counts, "extra_train": extra})
 
 
 def run_training(config: TrainConfig, model_factory=None, device=None, install: bool = False,
