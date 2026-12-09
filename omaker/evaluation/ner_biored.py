@@ -107,7 +107,7 @@ def report(name: str, r: dict) -> str:
 
 
 def main(argv=None) -> dict:
-    from omaker.relations.biored import parse_pubtator
+    from omaker.corpora.pubtator import parse_pubtator
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--biored", default=str(project_root() / "data" / "biored"),

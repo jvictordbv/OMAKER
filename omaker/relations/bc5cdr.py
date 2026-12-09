@@ -21,6 +21,7 @@ import hashlib
 from collections import Counter
 from pathlib import Path
 
+from omaker.corpora.pubtator import BC5CDR_FILES
 from omaker.domain.labels import NO_RELATION
 from omaker.paths import project_root
 from omaker.relations.biored import _extract, _fetch, document_examples, parse_pubtator
@@ -29,8 +30,7 @@ from omaker.relations.data import RelationExample
 BC5CDR_REVISION = "6ba1463320d003e8232dfa0c3ee9aaa2559998ec"
 BC5CDR_URL = f"https://huggingface.co/datasets/bigbio/bc5cdr/resolve/{BC5CDR_REVISION}/CDR_Data.zip"
 BC5CDR_SHA256 = "0a359a7f038d283a7b05b084fa73de014e7410e1f5d7034bf3fd01f016fc2444"
-FILES = {"train": "CDR_TrainingSet.PubTator.txt", "dev": "CDR_DevelopmentSet.PubTator.txt",
-         "test": "CDR_TestSet.PubTator.txt"}
+FILES = BC5CDR_FILES
 TYPE_MAP = {"Chemical": "DRUG", "Disease": "DISEASE"}
 LABEL_MAP = {"CID": "causes"}
 DEFAULT_DIR = project_root() / "data" / "bc5cdr"

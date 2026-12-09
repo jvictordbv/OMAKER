@@ -55,6 +55,7 @@ flowchart TD
   evaluation["evaluation"]
   pipeline["pipeline"]
   relations["relations"]
+  corpora["corpora"]
   llm["llm"]
   nlp["nlp"]
   ontology["ontology"]
@@ -71,6 +72,7 @@ flowchart TD
   ui --> domain
   evaluation --> pipeline
   evaluation --> relations
+  evaluation --> corpora
   evaluation --> nlp
   evaluation --> llm
   evaluation --> ontology
@@ -84,9 +86,11 @@ flowchart TD
   pipeline --> config
   pipeline --> domain
   relations --> evaluation
+  relations --> corpora
   relations --> ontology
   relations --> paths
   relations --> domain
+  corpora --> domain
   llm --> config
   llm --> domain
   nlp --> domain
@@ -95,7 +99,7 @@ flowchart TD
   paths --> domain
 ```
 
-`domain` e `config` não dependem de nada do projeto. A seta `relations --> evaluation` fecha um ciclo entre pacotes: o treino e a calibração usam as métricas (`omaker/evaluation/metrics.py`), e a avaliação usa os leitores de dados (`omaker/relations/data.py`, `omaker/relations/biored.py`). Não há ciclo entre módulos, mas o ciclo entre pacotes está registrado como débito ([seção 11](11-riscos-e-debito-tecnico.md)). A dependência `relations --> ontology` é só de `norm_term` (`omaker/ontology/alignment.py`, que não importa o owlready2).
+`domain` e `config` não dependem de nada do projeto. `corpora` (leitor PubTator e checagens de integridade dos dados) depende só de `domain`, e é dele que a avaliação lê o gabarito do BioRED. A seta `relations --> evaluation` ainda fecha um ciclo entre pacotes: o treino e a calibração usam as métricas (`omaker/evaluation/metrics.py`), e a avaliação de ponta a ponta usa `omaker/relations/data.py` na checagem de contaminação. Não há ciclo entre módulos, mas o ciclo entre pacotes está registrado como débito ([seção 11](11-riscos-e-debito-tecnico.md)). A dependência `relations --> ontology` é só de `norm_term` (`omaker/ontology/alignment.py`, que não importa o owlready2).
 
 | Pacote | Responsabilidade | Depende de (projeto) | Bibliotecas externas |
 |---|---|---|---|
@@ -103,10 +107,11 @@ flowchart TD
 | `config`, `paths` | Variáveis de ambiente lidas na hora; caminhos independentes da pasta corrente | `config`; `domain` | nenhuma |
 | `nlp` | NER, pares candidatos, agrupamento de sinônimos | `domain` | transformers, sentence-transformers, scikit-learn, numpy |
 | `llm` | Cliente do Ollama e as três tarefas do LLM | `config`, `domain` | requests |
-| `relations` | Modelo PURE, dados, treino, calibração, publicação, download, leitor do BioRED | `domain`, `paths`, `evaluation`, `ontology` | torch, transformers, requests |
+| `corpora` | Leitor do formato PubTator (BioRED, BC5CDR) e checagens de integridade dos corpora | `domain` (e `relations` só para baixar, na linha de comando) | nenhuma |
+| `relations` | Modelo PURE, dados, treino, calibração, publicação, download, conversão do BioRED e do BC5CDR em exemplos | `corpora`, `domain`, `paths`, `evaluation`, `ontology` | torch, transformers, requests |
 | `pipeline` | Orquestração do texto até o `.owl` | `config`, `domain`, `llm`, `nlp`, `ontology`, `paths`, `relations` | nenhuma diretamente |
 | `ontology` | Montagem OWL, alinhamento, IRI, Java, Protégé | `domain` | owlready2 |
-| `evaluation` | Métricas, avaliação de ponta a ponta, gabarito do BioRED, medida do NER | `domain`, `llm`, `nlp`, `ontology`, `paths`, `pipeline`, `relations` | torch, transformers |
+| `evaluation` | Métricas, avaliação de ponta a ponta, gabarito do BioRED, medida do NER | `corpora`, `domain`, `llm`, `nlp`, `ontology`, `paths`, `pipeline`, `relations` | torch, transformers |
 | `ui` | Janela, páginas, threads de trabalho, mensagens | `domain`, `nlp`, `ontology`, `paths`, `pipeline` | PySide6 |
 
 ## 5.3 Nível 3: componentes por pacote
@@ -275,15 +280,16 @@ flowchart LR
   gold["biored_gold.py<br/>load_biored_gold, score_doc"]
   nerb["ner_biored.py<br/>evaluate, omaker_extractor, hf_extractor"]
   engine["pipeline.engine"]
-  rel["relations.biored, relations.data"]
+  rel["relations.data"]
+  pub["corpora.pubtator"]
   ner["nlp.ner"]
   e2e --> metrics
   e2e --> gold
   e2e --> engine
   e2e --> rel
-  gold --> rel
+  gold --> pub
   nerb --> metrics
-  nerb --> rel
+  nerb --> pub
   nerb --> ner
 ```
 

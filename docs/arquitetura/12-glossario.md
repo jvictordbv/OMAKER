@@ -52,7 +52,7 @@ Termos do domínio (ontologias e extração de informação biomédica) e termos
 | Par candidato | Duas entidades na mesma frase cujos tipos formam um par permitido (`ALLOWED_TYPE_PAIRS` em `omaker/domain/labels.py`). Só pares candidatos são classificados (`generate_pairs` em `omaker/nlp/pairs.py`). |
 | Precisão | Fração das previsões que estão certas: acertos / (acertos + falsos positivos). |
 | Protégé | Editor de ontologias da Universidade de Stanford. O OMAKER abre nele a ontologia gerada e pode usar o Java que vem com ele para o HermiT (`omaker/ontology/protege.py`, `omaker/ontology/java.py`). |
-| PubTator | Formato de texto em que o BioRED é distribuído: título e resumo, depois uma linha por menção e por relação (`parse_pubtator` em `omaker/relations/biored.py`). |
+| PubTator | Formato de texto em que o BioRED é distribuído: título e resumo, depois uma linha por menção e por relação (`parse_pubtator` em `omaker/corpora/pubtator.py`; o BC5CDR usa o mesmo formato). |
 | PURE | Abordagem de extração de relações de Zhong e Chen (2021) que marca o sujeito e o objeto com marcadores tipados e classifica o par a partir das representações dos marcadores de abertura. No OMAKER, é o classificador de relações treinado pela equipe, sobre o SpanBERT (`RelationExtractorPURE` em `omaker/relations/model.py`; [registro 0004](../decisoes/0004-classificador-pure-marcadores-tipados.md)). |
 | PyInstaller | Ferramenta que empacota o programa Python e suas dependências numa pasta com o `OMAKER.exe` (`OMAKER.spec`). |
 | `QSettings` | Armazenamento de preferências do Qt. O OMAKER guarda nele, no registro do Windows, o modelo, a temperatura, as pastas e o caminho do Protégé (`omaker/ui/pages/settings.py`). |
