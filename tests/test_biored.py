@@ -170,3 +170,16 @@ def test_cli_writes_splits(tmp_path):
     splits = load_splits(tmp_path / "splits")
     assert splits.manifest["official_split"] is True and len(splits.test) == 4
     assert (tmp_path / "splits" / "revisao_mapeamento.csv").exists()
+
+
+def test_parse_pubtator_rejects_a_relation_with_an_id_that_has_no_mention():
+    bad = _doc().replace("\tAssociation\tD003\tD050\tNo", "\tAssociation\tD003\tD999\tNo")
+    with pytest.raises(ValueError, match="D999.*sem menção"):
+        biored.parse_pubtator(bad)
+
+
+def test_load_biored_refuses_an_abstract_in_two_parts(tmp_path):
+    for part, pmid in (("Train", "1"), ("Dev", "2"), ("Test", "1")):
+        (tmp_path / f"{part}.PubTator").write_text(_doc(pmid), encoding="utf-8")
+    with pytest.raises(ValueError, match="'train' e em 'test'"):
+        biored.load_biored(tmp_path)

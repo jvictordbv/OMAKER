@@ -8,6 +8,9 @@ Gabarito: as menções ChemicalEntity e DiseaseOrPhenotypicFeature dos resumos d
 acerta só se o início e o fim baterem exatamente (depois de estender o trecho até a palavra inteira, como o
 OMAKER faz). O total é um micro-F1 sobre todas as menções e ignora o tipo; por tipo, o tipo também precisa bater.
 Tipos do OMAKER: DRUG conta como químico; DISEASE e SYMPTOM, como doença (o BioRED não separa sintoma).
+O F1 total sai com intervalo de confiança de 95% por bootstrap de documentos. `--exclude-pmids` tira resumos que o
+NER pode ter visto no treino: 21 dos 100 resumos de teste estão no treino ou na validação do BC5CDR
+(omaker/evaluation/gold/biored_test_em_bc5cdr.txt).
 """
 from __future__ import annotations
 
@@ -17,7 +20,8 @@ from dataclasses import asdict
 from pathlib import Path
 
 from omaker.config import NER_MODELS
-from omaker.evaluation.metrics import _prf
+from omaker.domain.pmids import read_pmids
+from omaker.evaluation.metrics import _prf, document_f1_ci
 from omaker.paths import project_root
 
 GOLD_TYPES = {"ChemicalEntity": "Chemical", "DiseaseOrPhenotypicFeature": "Disease"}
@@ -58,8 +62,10 @@ def evaluate(docs, extract) -> dict:
     for t in TYPES:
         gt, pt = _spans(i for i in gold if i[3] == t), _spans(i for i in pred if i[3] == t)
         by_type[t] = asdict(_prf(len(gt & pt), len(pt - gt), len(gt - pt)))
+    per_doc = [(len(gd & pd), len(pd - gd), len(gd - pd))
+               for gd, pd in (({x for x in g if x[0] == d.pmid}, {x for x in p if x[0] == d.pmid}) for d in docs)]
     return {"gold": len(g), "predicted": len(p), "total": asdict(_prf(len(g & p), len(p - g), len(g - p))),
-            "by_type": by_type}
+            "total_ci": list(document_f1_ci(per_doc)), "by_type": by_type, "n_docs": len(docs)}
 
 
 def omaker_extractor(device: int = -1, model: str | None = None):
@@ -94,8 +100,10 @@ def hf_extractor(model: str, device: int = -1):
 def report(name: str, r: dict) -> str:
     rows = [f"| total | {r['total']['precision']:.3f} | {r['total']['recall']:.3f} | {r['total']['f1']:.3f} |"]
     rows += [f"| {t} | {v['precision']:.3f} | {v['recall']:.3f} | {v['f1']:.3f} |" for t, v in r["by_type"].items()]
-    return "\n".join([f"Modelo: `{name}`. Menções no gabarito: {r['gold']}; previstas: {r['predicted']}.", "",
-                      "| Tipo | P | R | F1 |", "|---|---|---|---|", *rows])
+    lo, hi = r["total_ci"]
+    return "\n".join([f"Modelo: `{name}`. Resumos: {r['n_docs']}. Menções no gabarito: {r['gold']}; previstas: "
+                      f"{r['predicted']}.", "", "| Tipo | P | R | F1 |", "|---|---|---|---|", *rows, "",
+                      f"IC 95% do F1 total (bootstrap de documentos): {lo:.3f} a {hi:.3f}."])
 
 
 def main(argv=None) -> dict:
@@ -110,10 +118,14 @@ def main(argv=None) -> dict:
     which.add_argument("--ner", choices=NER_MODELS, default=None,
                        help="NER do OMAKER a medir (padrão: OMAKER_NER_MODEL, ou d4data)")
     ap.add_argument("--device", type=int, default=-1, help="-1 para CPU, 0 para a primeira GPU")
+    ap.add_argument("--exclude-pmids", metavar="ARQUIVO", default=None,
+                    help="tira os resumos com esses PMIDs (um por linha), por exemplo os vistos no treino do NER")
     ap.add_argument("--out", default=None, help="grava o resultado em JSON")
     args = ap.parse_args(argv)
 
     docs = parse_pubtator((Path(args.biored) / "Test.PubTator").read_text(encoding="utf-8"))
+    excluded = read_pmids(args.exclude_pmids) if args.exclude_pmids else frozenset()
+    docs = [d for d in docs if d.pmid not in excluded]
     if args.model:
         name, extract = args.model, hf_extractor(args.model, args.device)
     else:
@@ -122,7 +134,8 @@ def main(argv=None) -> dict:
     r = evaluate(docs, extract)
     print(report(name, r))
     if args.out:
-        Path(args.out).write_text(json.dumps({"model": name, **r}, indent=1), encoding="utf-8")
+        Path(args.out).write_text(json.dumps({"model": name, "exclude_pmids": args.exclude_pmids, **r}, indent=1),
+                                  encoding="utf-8")
     return r
 
 

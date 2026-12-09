@@ -15,7 +15,9 @@ Sistemas comparados (baselines):
 A taxonomia não é pedida ao LLM aqui: ela não entra na métrica. O LLM roda com temperatura 0 e semente
 fixa (OMAKER_LLM_SEED). Os totais saem para todos os documentos e, à parte, só para os held-out.
 Para os sistemas com PURE, as frases do gabarito são comparadas com os textos de treino guardados no
-checkpoint (contaminação).
+checkpoint (contaminação). O F1 estrito sai com intervalo de confiança de 95% por bootstrap de documentos.
+Com o teste do BioRED, `--exclude-pmids` tira resumos que um modelo pode ter visto no treino (por exemplo,
+omaker/evaluation/gold/biored_test_em_bc5cdr.txt para o NER do BC5CDR).
 """
 from __future__ import annotations
 
@@ -30,9 +32,11 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 
+from omaker.config import ner_model
+from omaker.domain.pmids import normalize_pmid, read_pmids
 from omaker.domain.text import split_sentences
 from omaker.evaluation.biored_gold import BioredGoldDoc, load_biored_gold, score_doc
-from omaker.evaluation.metrics import PRF, _prf, set_prf
+from omaker.evaluation.metrics import PRF, _prf, document_f1_ci, set_prf
 from omaker.llm.client import LLMError
 from omaker.ontology.alignment import norm_term
 from omaker.paths import default_checkpoint_path, project_root
@@ -169,11 +173,16 @@ def _evaluate_biored(name, docs, extract, model, done, on_doc) -> dict:
             per_doc.append({"doc": doc.id, "strict": asdict(_prf(s.tp, s.fp, s.fn)), "ignored": s.ignored,
                             "predicted": [list(p) for p in preds], **_error_field(doc, errors)})
     total = asdict(_prf(tp, fp, fn))
-    result = {"system": name, "strict": total, "heldout_strict": total, "lenient": total, "traps_hit": [],
-              "ignored": ignored, "llm_errors": len(errors), "per_doc": per_doc}
+    result = {"system": name, "strict": total, "strict_ci": _strict_ci(per_doc), "heldout_strict": total,
+              "lenient": total, "traps_hit": [], "ignored": ignored, "llm_errors": len(errors), "per_doc": per_doc}
     if SYSTEMS[name]["relations"] == "pure":
         result["contamination"] = contamination(docs)
     return result
+
+
+def _strict_ci(per_doc: list[dict]) -> list[float]:
+    """IC de 95% do F1 estrito, reamostrando documentos (DT-18)."""
+    return list(document_f1_ci([(d["strict"]["tp"], d["strict"]["fp"], d["strict"]["fn"]) for d in per_doc]))
 
 
 def _error_field(doc, errors: dict) -> dict:
@@ -232,7 +241,8 @@ def evaluate_system(name: str, docs, extract=None, model: str = "qwen3:8b", temp
     recall = hit / len(lenient_gold) if lenient_gold else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
     total_lenient = PRF(precision, recall, f1, hit, len(lenient_preds) - matched, len(lenient_gold) - hit)
-    result = {"system": name, "strict": asdict(total_strict), "heldout_strict": asdict(_prf(*held)),
+    result = {"system": name, "strict": asdict(total_strict), "strict_ci": _strict_ci(per_doc),
+              "heldout_strict": asdict(_prf(*held)),
               "lenient": asdict(total_lenient), "traps_hit": traps_hit, "llm_errors": len(errors),
               "per_doc": per_doc}
     if SYSTEMS[name]["relations"] == "pure":
@@ -240,14 +250,17 @@ def evaluate_system(name: str, docs, extract=None, model: str = "qwen3:8b", temp
     return result
 
 
-def _report(results: list[dict], gold_path, model) -> str:
-    rows = ["| Sistema | P estrita | R estrita | F1 estrito | F1 estrito (held-out) | F1 tolerante | Armadilhas |",
-            "|---|---|---|---|---|---|---|"]
+def _report(results: list[dict], gold_path, model, metadata: dict | None = None) -> str:
+    rows = ["| Sistema | P estrita | R estrita | F1 estrito | IC 95% | F1 estrito (held-out) | F1 tolerante "
+            "| Armadilhas |",
+            "|---|---|---|---|---|---|---|---|"]
     notes = []
     for r in results:
         s, le, h = r["strict"], r["lenient"], r.get("heldout_strict", {"f1": 0.0})
-        rows.append(f"| {r['system']} | {s['precision']:.2f} | {s['recall']:.2f} | {s['f1']:.2f} | {h['f1']:.2f} "
-                    f"| {le['f1']:.2f} | {len(r['traps_hit'])} |")
+        ci = r.get("strict_ci")
+        ci_text = f"{ci[0]:.2f} a {ci[1]:.2f}" if ci else "-"
+        rows.append(f"| {r['system']} | {s['precision']:.2f} | {s['recall']:.2f} | {s['f1']:.2f} | {ci_text} "
+                    f"| {h['f1']:.2f} | {le['f1']:.2f} | {len(r['traps_hit'])} |")
         if "ignored" in r:
             notes.append(f"- {r['system']}: {r['ignored']} previsão(ões) fora do que o BioRED anota (ignoradas).")
         if r.get("llm_errors"):
@@ -258,12 +271,26 @@ def _report(results: list[dict], gold_path, model) -> str:
             notes.append(f"- {r['system']}: contaminação não verificável (checkpoint sem textos de treino)." if c is None
                          else f"- {r['system']}: {len(c)} frase(s) do gabarito estão no treino do PURE"
                               + (": " + "; ".join(x["sentence"] for x in c) if c else "."))
-    return "\n".join([f"# {datetime.now():%Y-%m-%d}: avaliação de ponta a ponta", "",
-                      f"Gabarito: `{gold_path}`. Modelo do LLM: `{model}`.", "", *rows, "", *notes, ""])
+    md = metadata or {}
+    header = f"Gabarito: `{gold_path}`. Modelo do LLM: `{model}`."
+    if md.get("ner_model"):
+        header += f" NER: `{md['ner_model']}`."
+    if md.get("exclude_pmids"):
+        header += (f" Documentos: {md['n_docs']}, sem os {md['n_excluded']} PMIDs de `{md['exclude_pmids']}`.")
+    notes.append("- IC 95%: bootstrap de documentos (1000 reamostragens, semente 0) sobre o F1 estrito.")
+    return "\n".join([f"# {datetime.now():%Y-%m-%d}: avaliação de ponta a ponta", "", header, "", *rows, "",
+                      *notes, ""])
 
 
 # Retomar só faz sentido se o que define o resultado não mudou.
-RESUME_MUST_MATCH = ("gold_sha256", "limit", "model", "temperature", "llm_seed", "checkpoint_sha256")
+RESUME_MUST_MATCH = ("gold_sha256", "limit", "model", "temperature", "llm_seed", "checkpoint_sha256", "ner_model",
+                     "exclude_pmids_sha256")
+# Valor de execuções gravadas antes de a chave existir.
+RESUME_LEGACY = {"ner_model": "d4data", "exclude_pmids_sha256": None}
+
+
+def biored_pmid(doc) -> str:
+    return normalize_pmid(doc.id.removeprefix("biored-"))
 
 
 def main(argv=None) -> Path:
@@ -277,28 +304,39 @@ def main(argv=None) -> Path:
     ap.add_argument("--gold-biored", nargs="?", const=str(project_root() / "data" / "biored"), metavar="PASTA",
                     help="usa o teste oficial do BioRED como gabarito (padrão: data/biored)")
     ap.add_argument("--limit", type=int, default=None, help="avalia só os N primeiros documentos")
+    ap.add_argument("--exclude-pmids", metavar="ARQUIVO", default=None,
+                    help="com --gold-biored, tira os resumos com esses PMIDs (um por linha) antes do --limit")
     args = ap.parse_args(argv)
     check_preconditions(args.systems)
+    excluded: frozenset[str] = frozenset()
+    if args.exclude_pmids:
+        if not args.gold_biored:
+            ap.error("--exclude-pmids só vale com --gold-biored")
+        excluded = read_pmids(args.exclude_pmids)
     if args.gold_biored:
         args.gold = str(Path(args.gold_biored) / "Test.PubTator")
-        docs, gold_kind = load_biored_gold(args.gold_biored, limit=args.limit), "biored"
+        docs, gold_kind = load_biored_gold(args.gold_biored), "biored"
+        docs = [d for d in docs if biored_pmid(d) not in excluded]
     else:
         docs, gold_kind = load_gold(args.gold), "samples"
-        docs = docs[:args.limit] if args.limit else docs
+    docs = docs[:args.limit] if args.limit else docs
     metadata = {
         "commit": _commit(), "gold": str(args.gold), "gold_kind": gold_kind, "limit": args.limit,
         "gold_sha256": _sha256(args.gold), "model": args.model,
         "temperature": EVAL_TEMPERATURE, "llm_seed": args.seed, "systems": args.systems,
         "checkpoint": str(default_checkpoint_path()), "checkpoint_sha256": _sha256(default_checkpoint_path()),
+        "ner_model": ner_model(), "n_docs": len(docs),
+        "exclude_pmids": args.exclude_pmids, "exclude_pmids_sha256": _sha256(args.exclude_pmids)
+        if args.exclude_pmids else None, "n_excluded": len(excluded),
     }
     results = []
     if args.resume:
         run = Path(args.resume)
         saved = json.loads((run / "results.json").read_text(encoding="utf-8"))
         for key in RESUME_MUST_MATCH:
-            if saved["metadata"].get(key) != metadata[key]:
-                raise ValueError(f"não dá para retomar {run}: '{key}' mudou "
-                                 f"({saved['metadata'].get(key)!r} para {metadata[key]!r})")
+            before = saved["metadata"].get(key, RESUME_LEGACY.get(key))
+            if before != metadata[key]:
+                raise ValueError(f"não dá para retomar {run}: '{key}' mudou ({before!r} para {metadata[key]!r})")
         results = saved["results"]
         metadata = {**saved["metadata"], "systems": list(dict.fromkeys(saved["metadata"]["systems"] + args.systems))}
     else:
@@ -331,7 +369,7 @@ def main(argv=None) -> Path:
                                            done=partial, on_doc=save_doc))
             (run / "results.json").write_text(json.dumps({"metadata": metadata, "results": results},
                                                          ensure_ascii=False, indent=1), encoding="utf-8")
-            (run / "report.md").write_text(_report(results, args.gold, args.model), encoding="utf-8")
+            (run / "report.md").write_text(_report(results, args.gold, args.model, metadata), encoding="utf-8")
             partial_path.unlink(missing_ok=True)
     finally:
         if previous_seed is None:

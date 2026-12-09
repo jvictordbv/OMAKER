@@ -63,3 +63,13 @@ def bootstrap_ci(golds, preds, metric, n: int = 1000, seed: int = 0, alpha: floa
     lo = values[int((alpha / 2) * (n - 1))]
     hi = values[int((1 - alpha / 2) * (n - 1))]
     return (lo, hi)
+
+
+def document_f1_ci(counts, n: int = 1000, seed: int = 0, alpha: float = 0.05) -> tuple[float, float]:
+    """Intervalo percentil do micro-F1 reamostrando documentos; counts: [(tp, fp, fn)] de cada documento."""
+    counts = [tuple(c) for c in counts]
+
+    def micro_f1(sample, _unused):
+        return _prf(*(sum(c[i] for c in sample) for i in range(3))).f1
+
+    return bootstrap_ci(counts, counts, micro_f1, n=n, seed=seed, alpha=alpha)

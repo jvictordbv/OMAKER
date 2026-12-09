@@ -304,3 +304,39 @@ Fonte: `omaker/evaluation/llm_batch.py`, `omaker/llm/relations.py` (`classify_pa
 - **DADO** uma medida que caiu no meio dos lotes do prompt otimizado
 - **QUANDO** o usuário roda `--resume runs/<pasta>`
 - **ENTÃO** só os lotes que faltam são pedidos ao LLM
+
+### Requisito: Resumos excluídos por PMID (AVA-25)
+
+Com `--exclude-pmids ARQUIVO` (um PMID por linha; linhas vazias e com `#` ignoradas; aceita `PMID:123` e afins), a avaliação de ponta a ponta com `--gold-biored` e a medição do NER DEVEM tirar esses resumos antes de medir (e antes do `--limit`), e DEVEM gravar o arquivo, o seu sha256 e quantos resumos saíram. A retomada DEVE recusar outra lista. Sem `--gold-biored`, a avaliação de ponta a ponta DEVE recusar a opção. O repositório DEVE trazer a lista dos 21 resumos de teste do BioRED que estão no treino ou na validação do BC5CDR (`omaker/evaluation/gold/biored_test_em_bc5cdr.txt`).
+
+Fonte: `omaker/evaluation/e2e.py`, `omaker/evaluation/ner_biored.py`, `omaker/domain/pmids.py` ; Verificado por: `tests/test_e2e.py::test_exclude_pmids_drops_biored_documents_before_the_limit`, `tests/test_e2e.py::test_exclude_pmids_requires_the_biored_gold`, `tests/test_ner_biored.py::test_exclude_pmids_measures_only_the_remaining_abstracts_with_a_ci`, `tests/test_pmids.py::test_read_pmids_skips_comments_and_blank_lines`, `tests/test_pmids.py::test_shipped_bc5cdr_overlap_list_has_the_21_test_abstracts`
+
+#### Cenário: NER do BC5CDR sem vazamento
+
+- **DADO** o NER treinado no BC5CDR
+- **QUANDO** o usuário roda `python -m omaker.evaluation.ner_biored --ner bc5cdr --exclude-pmids omaker/evaluation/gold/biored_test_em_bc5cdr.txt`
+- **ENTÃO** a medida usa só os 79 resumos que o NER não viu no treino
+
+### Requisito: Intervalo de confiança por documento (AVA-26)
+
+A avaliação de ponta a ponta DEVE informar, para cada sistema, o intervalo de confiança de 95% do F1 estrito, por bootstrap de documentos (1000 reamostragens, semente 0, somando acertos e erros dos documentos sorteados), no resultado (`strict_ci`) e no relatório. A medição do NER DEVE informar o mesmo intervalo para o F1 total (`total_ci`).
+
+Fonte: `omaker/evaluation/metrics.py` (`document_f1_ci`), `omaker/evaluation/e2e.py`, `omaker/evaluation/ner_biored.py` ; Verificado por: `tests/test_metrics.py::test_document_f1_ci_resamples_documents_and_contains_the_point`, `tests/test_e2e.py::test_biored_result_and_report_carry_the_document_bootstrap_ci`, `tests/test_ner_biored.py::test_exclude_pmids_measures_only_the_remaining_abstracts_with_a_ci`
+
+#### Cenário: dois sistemas com F1 próximos
+
+- **DADO** dois sistemas avaliados no teste do BioRED
+- **QUANDO** o relatório é gerado
+- **ENTÃO** cada linha traz o intervalo, e a diferença só é afirmada se os intervalos não se sobrepõem
+
+### Requisito: NER registrado na avaliação (AVA-27)
+
+A avaliação de ponta a ponta DEVE gravar nos metadados e no relatório o NER em uso (`OMAKER_NER_MODEL`), e a retomada DEVE recusar um NER diferente. Uma execução gravada antes desse campo existir DEVE ser tratada como feita com o `d4data`.
+
+Fonte: `omaker/evaluation/e2e.py` ; Verificado por: `tests/test_e2e.py::test_ner_model_is_recorded_and_resume_refuses_another`, `tests/test_e2e.py::test_resume_of_a_run_recorded_before_ner_model_existed_assumes_d4data`
+
+#### Cenário: retomada com outro NER
+
+- **DADO** uma avaliação interrompida que rodava com `OMAKER_NER_MODEL=bc5cdr`
+- **QUANDO** o usuário retoma sem a variável (NER `d4data`)
+- **ENTÃO** a retomada falha com uma mensagem que cita `ner_model`
