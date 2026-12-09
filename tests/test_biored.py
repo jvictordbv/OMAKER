@@ -183,3 +183,14 @@ def test_load_biored_refuses_an_abstract_in_two_parts(tmp_path):
         (tmp_path / f"{part}.PubTator").write_text(_doc(pmid), encoding="utf-8")
     with pytest.raises(ValueError, match="'train' e em 'test'"):
         biored.load_biored(tmp_path)
+
+
+def test_parse_pubtator_keeps_biored_variant_ids_with_vertical_bars():
+    """No BioRED, ids de variante têm "|" (c|DEL|1314_1328|); só a vírgula separa ids."""
+    text = "The c.1314del variant causes stroke."
+    lines = ["7|t|" + text, "7|a|",
+             "7\t4\t13\tc.1314del\tSequenceVariant\tc|DEL|1314_1328|,rs123",
+             "7\t29\t35\tstroke\tDiseaseOrPhenotypicFeature\tD020",
+             "7\tPositive_Correlation\tc|DEL|1314_1328|\tD020\tNovel"]
+    (doc,) = biored.parse_pubtator("\n".join(lines) + "\n\n")
+    assert doc.mentions[0].ids == ("c|DEL|1314_1328|", "rs123")

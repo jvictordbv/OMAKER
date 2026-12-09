@@ -1,0 +1,21 @@
+# PURE com BiomedBERT, treinado com o BioRED e com o BC5CDR (CID vira causes) como dados extras de treino.
+# Validação e teste continuam os oficiais do BioRED; os resumos deles são tirados do BC5CDR.
+# Antes: uv run python -m omaker.relations.biored --download e uv run python -m omaker.relations.bc5cdr --download
+# Uso: uv run python -m omaker.relations.train --config configs/pure_biored_bc5cdr.toml
+# Se cair: uv run python -m omaker.relations.train --resume runs/<pasta>
+[train]
+name = "pure-biored-bc5cdr-positivos"
+data_path = "data/biored"
+splits_dir = "data/biored/splits"
+model_name = "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext"
+extra_corpora = ["bc5cdr"]
+extra_negatives = false
+seed = 42
+epochs = 5
+lr_encoder = 2e-5
+lr_classifier = 1e-3
+weight_decay = 0.01
+batch_size = 8
+grad_accum = 1
+runs_dir = "runs"
+save_every_steps = 50

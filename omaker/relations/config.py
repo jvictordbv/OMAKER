@@ -26,6 +26,10 @@ class TrainConfig:
     grad_accum: int = 1
     runs_dir: str = "runs"
     save_every_steps: int = 50      # ponto de retomada (last.pt) a cada N passos, além do fim de cada época
+    # Corpora extras só no treino (hoje: "bc5cdr", lido de data/bc5cdr, ao lado de data_path); exigem data_path
+    # com o BioRED, cujos resumos de validação e de teste são tirados deles. extra_negatives inclui também os pares sem relação desses corpora.
+    extra_corpora: tuple[str, ...] = ()
+    extra_negatives: bool = False
 
 
 def load_config(path) -> TrainConfig:
@@ -36,6 +40,8 @@ def load_config(path) -> TrainConfig:
         raise ValueError(f"chave desconhecida em [train]: {', '.join(unknown)}")
     if "fractions" in data:
         data["fractions"] = tuple(data["fractions"])
+    if "extra_corpora" in data:
+        data["extra_corpora"] = tuple(data["extra_corpora"])
     return TrainConfig(**data)
 
 

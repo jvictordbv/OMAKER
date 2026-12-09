@@ -55,7 +55,8 @@ class Document:
     relations: tuple[tuple[str, str, str], ...]   # (tipo, id1, id2)
 
 
-def parse_pubtator(content: str) -> list[Document]:
+def parse_pubtator(content: str, id_separator: str = ",") -> list[Document]:
+    """id_separator: vírgula no BioRED (cujos ids de variante contêm "|"), barra vertical no BC5CDR."""
     docs: dict[str, dict] = {}
     for line in content.splitlines():
         if not line.strip():
@@ -67,9 +68,9 @@ def parse_pubtator(content: str) -> list[Document]:
             continue
         fields = line.split("\t")
         doc = docs.setdefault(fields[0], {"t": "", "a": "", "m": [], "r": []})
-        if len(fields) == 6:
-            doc["m"].append(fields)
-        elif len(fields) == 5:
+        if len(fields) in (6, 7):   # 7: menção composta do BC5CDR (a última coluna repete os nomes)
+            doc["m"].append(fields[:6])
+        elif len(fields) in (4, 5) and not fields[1].isdigit():   # 5 no BioRED (novidade), 4 no BC5CDR
             doc["r"].append((fields[1], fields[2], fields[3]))
         else:
             raise ValueError(f"PMID {fields[0]}: linha com {len(fields)} campos: {line[:80]!r}")
@@ -82,7 +83,7 @@ def parse_pubtator(content: str) -> list[Document]:
             start, end = int(s), int(e)
             if text[start:end] != mtext:
                 raise ValueError(f"PMID {pmid}: offsets {start}-{end} não batem com '{mtext}'")
-            mentions.append(Mention(start, end, mtext, mtype, tuple(i.strip() for i in ids.split(","))))
+            mentions.append(Mention(start, end, mtext, mtype, _concept_ids(ids, id_separator)))
         known = {i for m in mentions for i in m.ids}
         for rtype, id1, id2 in d["r"]:
             if id1 not in known or id2 not in known:
@@ -91,12 +92,17 @@ def parse_pubtator(content: str) -> list[Document]:
     return out
 
 
-def _pair_labels(doc: Document) -> dict[frozenset, str | None]:
+def _concept_ids(field: str, separator: str = ",") -> tuple[str, ...]:
+    """Ids de conceito de uma menção; -1 (BC5CDR) quer dizer "sem id"."""
+    return tuple(i for i in (x.strip() for x in field.split(separator)) if i and i != "-1")
+
+
+def _pair_labels(doc: Document, label_map=LABEL_MAP) -> dict[frozenset, str | None]:
     """Rótulo do OMAKER por par de ids; None quando a relação existe mas não é mapeada."""
     labels: dict[frozenset, str | None] = {}
     for rtype, a, b in doc.relations:
         key = frozenset((a, b))
-        mapped = LABEL_MAP.get(rtype)
+        mapped = label_map.get(rtype)
         if key in labels and labels[key] != mapped:
             labels[key] = None   # tipos conflitantes para o mesmo par: descarta
         else:
@@ -104,13 +110,14 @@ def _pair_labels(doc: Document) -> dict[frozenset, str | None]:
     return labels
 
 
-def document_examples(doc: Document) -> list[RelationExample]:
-    labels = _pair_labels(doc)
+def document_examples(doc: Document, type_map=TYPE_MAP, label_map=LABEL_MAP) -> list[RelationExample]:
+    """Exemplos por frase; type_map e label_map trocam os nomes de tipo e de relação de outro corpus PubTator."""
+    labels = _pair_labels(doc, label_map)
     examples = []
     for s0, s1 in split_sentences(doc.text):
         first: dict[str, dict[str, Mention]] = {"DRUG": {}, "DISEASE": {}}
         for m in sorted(doc.mentions, key=lambda m: m.start):
-            etype = TYPE_MAP.get(m.type)
+            etype = type_map.get(m.type)
             if etype is None or m.start < s0 or m.end > s1:
                 continue
             for i in m.ids:
@@ -178,9 +185,9 @@ def _fetch(url: str, target: Path) -> None:
                 f.write(chunk)
 
 
-def _extract(zip_path: Path, dest: Path) -> None:
-    """Extrai só os três PubTator, pelo nome do arquivo (nunca pelo caminho guardado no zip)."""
-    wanted = set(OFFICIAL_FILES.values())
+def _extract(zip_path: Path, dest: Path, wanted=None) -> None:
+    """Extrai só os PubTator pedidos, pelo nome do arquivo (nunca pelo caminho guardado no zip)."""
+    wanted = set(wanted or OFFICIAL_FILES.values())
     with zipfile.ZipFile(zip_path) as zf:
         for info in zf.infolist():
             name = Path(info.filename).name
@@ -209,6 +216,18 @@ def download(dest, url: str = BIORED_URL, fetch=_fetch) -> Path:
         part.replace(zip_path)
     _extract(zip_path, dest)
     return dest
+
+
+def heldout_pmids(directory) -> dict[str, set[str]]:
+    """PMIDs da validação e do teste oficiais do BioRED: nunca podem entrar no treino, venha de onde vier."""
+    directory = Path(directory)
+    out = {}
+    for part in ("dev", "test"):
+        path = directory / OFFICIAL_FILES[part]
+        if not path.exists():
+            raise FileNotFoundError(f"{path} não existe. Baixe com: uv run python -m omaker.relations.biored --download")
+        out[part] = {d.pmid for d in parse_pubtator(path.read_text(encoding="utf-8"))}
+    return out
 
 
 def write_review_sample(examples, path, n: int = 100, seed: int = 42) -> Path:

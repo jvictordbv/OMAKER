@@ -184,9 +184,9 @@ Fonte: `omaker/relations/train.py` ; Verificado por: `tests/test_training.py::te
 
 ### Requisito: Leitura do formato PubTator (MOD-13)
 
-O sistema DEVE ler os arquivos PubTator do BioRED (título, resumo, menções e relações) e DEVE recusar o documento em que o trecho indicado pelas posições de uma menção não bate com o texto da menção, ou em que uma relação cita um id que nenhuma menção do documento tem.
+O sistema DEVE ler os arquivos PubTator do BioRED e do BC5CDR (título, resumo, menções, inclusive as compostas do BC5CDR, e relações com ou sem a coluna de novidade), separando os ids de uma menção por vírgula no BioRED (cujos ids de variante contêm `|`) e por `|` no BC5CDR, onde `-1` quer dizer sem id; e DEVE recusar o documento em que o trecho indicado pelas posições de uma menção não bate com o texto da menção, ou em que uma relação cita um id que nenhuma menção do documento tem.
 
-Fonte: `omaker/relations/biored.py` ; Verificado por: `tests/test_biored.py::test_parse_pubtator_reads_text_mentions_and_relations`, `tests/test_biored.py::test_parse_pubtator_rejects_offsets_that_do_not_match_the_text`, `tests/test_biored.py::test_parse_pubtator_rejects_a_relation_with_an_id_that_has_no_mention`
+Fonte: `omaker/relations/biored.py` ; Verificado por: `tests/test_biored.py::test_parse_pubtator_reads_text_mentions_and_relations`, `tests/test_biored.py::test_parse_pubtator_rejects_offsets_that_do_not_match_the_text`, `tests/test_biored.py::test_parse_pubtator_rejects_a_relation_with_an_id_that_has_no_mention`, `tests/test_biored.py::test_parse_pubtator_keeps_biored_variant_ids_with_vertical_bars`, `tests/test_bc5cdr.py::test_parse_reads_bc5cdr_composite_mentions_cid_relations_and_drops_unnormalized_ids`
 
 #### Cenário: posições erradas
 
@@ -426,3 +426,27 @@ Fonte: `omaker/relations/biored.py` (`load_biored`), `omaker/domain/pmids.py` ; 
 - **DADO** arquivos do BioRED em que um PMID do teste também está no treino
 - **QUANDO** os exemplos são montados
 - **ENTÃO** a montagem falha com uma mensagem que cita `'train' e em 'test'` e o PMID
+
+### Requisito: BC5CDR como dados extras de treino (MOD-30)
+
+O sistema DEVE oferecer o BC5CDR como corpus extra de treino: `python -m omaker.relations.bc5cdr --download` baixa o zip do espelho do BigBio numa revisão fixa, confere o sha256 (um arquivo que não confere é apagado) e extrai só os três PubTator. A conversão DEVE mapear `Chemical` para `DRUG`, `Disease` para `DISEASE` e `CID` para `causes`, frase a frase como no BioRED, e por padrão DEVE manter só os exemplos `causes` (o BC5CDR não anota tratamento, então seus pares sem relação podem ser `treats`); com `negatives=True`, mantém também os `no_relation`.
+
+Fonte: `omaker/relations/bc5cdr.py`, `omaker/relations/biored.py` (`document_examples` com `type_map` e `label_map`) ; Verificado por: `tests/test_bc5cdr.py::test_training_examples_keep_only_cid_positives_and_drop_heldout_abstracts`, `tests/test_bc5cdr.py::test_training_examples_with_negatives_add_no_relation_pairs`, `tests/test_bc5cdr.py::test_training_examples_say_how_to_download`, `tests/test_bc5cdr.py::test_download_checks_sha256_and_extracts_only_the_three_files`, `tests/test_bc5cdr.py::test_download_with_wrong_sha256_leaves_nothing`
+
+#### Cenário: download adulterado
+
+- **DADO** um zip cujo sha256 não confere
+- **QUANDO** o download termina
+- **ENTÃO** a operação falha citando o sha256 e nenhum arquivo fica na pasta
+
+### Requisito: Treino com corpora extras sem vazamento (MOD-31)
+
+Com `extra_corpora = ["bc5cdr"]` na configuração (e `extra_negatives` opcional), o treino DEVE acrescentar os exemplos do corpus extra (lido de `data/bc5cdr`, ao lado de `data_path`) só ao conjunto de treino, DEVE tirar dele todo resumo cujo PMID esteja na validação ou no teste oficiais do BioRED, e DEVE gravar no manifesto da divisão e no relatório quantos resumos foram usados e excluídos e as contagens por rótulo. Um corpus extra desconhecido DEVE ser recusado. A configuração padrão não usa corpus extra: somar o BC5CDR piorou o classificador (registro [0017](../../../decisoes/0017-bc5cdr-somado-ao-treino-do-pure.md)).
+
+Fonte: `omaker/relations/train.py` (`_with_extra_corpora`), `omaker/relations/config.py`, `omaker/relations/biored.py` (`heldout_pmids`), `configs/pure_biored_bc5cdr.toml`, `configs/pure_biored_bc5cdr_negativos.toml` ; Verificado por: `tests/test_bc5cdr.py::test_training_with_bc5cdr_adds_examples_without_heldout_abstracts`, `tests/test_bc5cdr.py::test_unknown_extra_corpus_is_refused`, `tests/test_training.py::test_config_reads_extra_corpora_as_a_tuple`
+
+#### Cenário: resumo de teste do BioRED no BC5CDR
+
+- **DADO** um resumo do BC5CDR com o mesmo PMID de um resumo de teste do BioRED
+- **QUANDO** o treino com `extra_corpora = ["bc5cdr"]` monta os dados
+- **ENTÃO** esse resumo não entra no treino, e o manifesto conta-o em `excluded_documents`

@@ -178,3 +178,10 @@ def test_install_removes_a_stale_calibration(tmp_path, monkeypatch):
     sidecar_path(gui).write_text('{"temperature": 9.0, "threshold": 0.9}', encoding="utf-8")
     run_training(_config(tmp_path), model_factory=FakeModel, install=True)
     assert gui.exists() and not sidecar_path(gui).exists()
+
+
+def test_config_reads_extra_corpora_as_a_tuple(tmp_path):
+    path = tmp_path / "c.toml"
+    path.write_text('[train]\nextra_corpora = ["bc5cdr"]\nextra_negatives = true\n', encoding="utf-8")
+    cfg = load_config(path)
+    assert cfg.extra_corpora == ("bc5cdr",) and cfg.extra_negatives is True
