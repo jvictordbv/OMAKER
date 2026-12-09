@@ -12,10 +12,10 @@ import torch.nn as nn
 from transformers import AutoConfig, AutoModel, AutoTokenizer
 
 from omaker.domain.labels import (
+    ENCODER_REVISIONS,
     ENTITY_TYPES,
     ID2REL,
     MODEL_NAME,
-    MODEL_REVISION,
     NO_RELATION,
     REL2ID,
     marker_tokens,
@@ -49,7 +49,7 @@ class RelationExtractorPURE(nn.Module):
         since the checkpoint's state_dict already holds the whole encoder."""
         super().__init__()
         self.model_name = model_name
-        revision = MODEL_REVISION if model_name == MODEL_NAME else None
+        revision = ENCODER_REVISIONS.get(model_name)
         self.tokenizer = AutoTokenizer.from_pretrained(model_name, revision=revision)
         if pretrained:
             self.encoder = AutoModel.from_pretrained(model_name, revision=revision)

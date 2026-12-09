@@ -10,7 +10,7 @@ Produzir, de forma reproduzível, o classificador de relações usado pelo pipel
 
 O sistema DEVE ler a configuração do treino da seção `[train]` de um arquivo TOML, com os valores padrão de `TrainConfig` para as chaves ausentes, e DEVE recusar o arquivo que tiver uma chave desconhecida, citando-a.
 
-Fonte: `omaker/relations/config.py`, `configs/pure_biored.toml` ; Verificado por: `tests/test_training.py::test_load_config_reads_toml_and_rejects_unknown_key`, `tests/test_training.py::test_biored_config_is_valid`
+Fonte: `omaker/relations/config.py`, `configs/pure_biored.toml`, `configs/pure_biored_biomedbert.toml` ; Verificado por: `tests/test_training.py::test_load_config_reads_toml_and_rejects_unknown_key`, `tests/test_training.py::test_biored_config_is_valid`, `tests/test_training.py::test_biomedbert_config_differs_from_the_spanbert_one_only_in_encoder_and_name`
 
 #### Cenário: chave com erro de digitação
 
@@ -23,6 +23,12 @@ Fonte: `omaker/relations/config.py`, `configs/pure_biored.toml` ; Verificado por
 - **DADO** o arquivo `configs/pure_biored.toml`
 - **QUANDO** ele é lido
 - **ENTÃO** `splits_dir` é `data/biored/splits` e `save_every_steps` é 50
+
+#### Cenário: configuração com encoder biomédico
+
+- **DADO** o arquivo `configs/pure_biored_biomedbert.toml`
+- **QUANDO** ele é comparado com `configs/pure_biored.toml`
+- **ENTÃO** só `name` e `model_name` mudam, e o encoder tem revisão fixa
 
 ### Requisito: Artefatos de cada treino (MOD-02)
 
