@@ -45,7 +45,8 @@ Rules:
 
 def _chunks(text: str, max_chars: int):
     """Groups whole sentences into chunks of at most max_chars."""
-    chunk, size = [], 0
+    chunk: list[str] = []
+    size = 0
     for s, e in split_sentences(text):
         sentence = text[s:e]
         if chunk and size + len(sentence) > max_chars:
@@ -58,7 +59,7 @@ def _chunks(text: str, max_chars: int):
 
 
 def extract_entities_llm(client, text: str, temperature: float = 0.0, max_chars: int = 3000) -> list[Entity]:
-    proposals = {}
+    proposals: dict[str, tuple[str, str]] = {}
     for chunk in _chunks(text, max_chars):
         data = client.chat_json(ENTITY_SYSTEM, f"Text:\n{chunk}", ENTITY_SCHEMA, temperature=temperature)
         for item in data.get("entities", []):

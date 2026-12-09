@@ -219,14 +219,14 @@ def add_equivalences(src_path: str, groups: dict, dest_path: str, log=print) -> 
     src_path nunca é alterado.
     """
     _world, onto = load_world_ontology(src_path)
-    index = {}
+    index: dict[str, object] = {}
     for cls in onto.classes():
         for key in [cls.name, *cls.label]:
             index.setdefault(_norm_term(key), cls)
 
     added, written, not_found = 0, [], []
     for terms in groups.values():
-        found = []
+        found: list = []
         for term in terms:
             cls = index.get(_norm_term(term))
             if cls is None:

@@ -83,7 +83,7 @@ class BiomedicalNER:
         self.min_score = min_score
         self.label_map = spec.label_map
         self.symptoms = symptom_terms() if spec.symptoms_from_symp else None
-        self.last_rejected = []  # (text, label, score) of detections that were ignored
+        self.last_rejected: list[tuple[str, str, float]] = []  # (text, label, score) of detections that were ignored
         self.pipe = pipeline(
             "token-classification",
             model=spec.name,
@@ -105,7 +105,7 @@ class BiomedicalNER:
         """Runs the NER sentence by sentence (the model has a 512-token limit)
         and maps offsets back to the full text."""
         sentences = split_sentences(text)
-        results = self.pipe([text[s:e] for s, e in sentences], batch_size=8)
+        results: list[list[dict]] = self.pipe([text[s:e] for s, e in sentences], batch_size=8)
 
         entities: list[Entity] = []
         self.last_rejected = []

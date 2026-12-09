@@ -14,7 +14,7 @@ ABBREVIATIONS = frozenset({
 
 def _ends_with_abbreviation(text: str, end: int) -> bool:
     m = _LAST_TOKEN.search(text, max(0, end - 24), end)  # short window: abbreviations are short
-    return bool(m) and m.group(1).lstrip("([").lower() in ABBREVIATIONS
+    return m is not None and m.group(1).lstrip("([").lower() in ABBREVIATIONS
 
 
 def split_sentences(text: str) -> list[tuple[int, int]]:

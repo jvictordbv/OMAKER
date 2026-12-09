@@ -37,6 +37,8 @@ Restrições são condições que a arquitetura não escolhe: ela precisa respei
 | Documentação e interface em **português do Brasil** | `README.md`, `CONTRIBUTING.md`, textos de `omaker/ui/` | Revisão. Mensagens de log do motor e prompts ficam em inglês; nomes no código misturam os dois idiomas (por exemplo, `HybridEngine.extrair`, `gerar_ontologia`). |
 | **Conventional Commits** com descrição em português | `CONTRIBUTING.md` | Revisão do PR. |
 | **ruff** com as regras E, F, W, B, I, UP e BLE; linha de 120; E501 desligada | `[tool.ruff]` em `pyproject.toml` | `uv run ruff check .` no CI e no pre-commit (`.pre-commit-config.yaml`). |
+| **mypy** no modo padrão (sem `--strict`), sobre `omaker/`; bibliotecas sem anotações (owlready2, transformers, dspy) valem como `Any` | `[tool.mypy]` em `pyproject.toml` | `uv run mypy` no CI. |
+| **Cobertura** mínima de 90% na suíte rápida, sem contar a interface (`omaker/ui/`) e `__main__.py` | `[tool.coverage.run]` em `pyproject.toml`; `PYTEST_ADDOPTS` em `.github/workflows/ci.yml` | O job `testes` falha abaixo de 90%. |
 | **Teste para todo comportamento novo ou corrigido** | `CONTRIBUTING.md` | 226 testes; 224 na suíte rápida (`-m "not slow and not ollama"`), que roda sem rede no CI e no pre-commit. |
 | **Rótulos e tipos num único lugar** | `omaker/domain/labels.py` | Mudar `REL2ID` invalida checkpoints; `RelationExtractorPURE.load` recusa um checkpoint com rótulos diferentes (`tests/test_relation_extractor.py::test_load_rejects_incompatible_labels`). |
 | **Mensagens nunca afirmam o que não aconteceu** | `CONTRIBUTING.md`; `omaker/ui/messages.py` | `tests/test_ui_messages.py::test_completion_message_never_claims_validation_when_unavailable`. |

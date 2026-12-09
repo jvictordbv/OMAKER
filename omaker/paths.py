@@ -38,8 +38,8 @@ def default_output_dir() -> Path:
 
 def default_checkpoint_path() -> Path:
     """OMAKER_CHECKPOINT; no .exe, a pasta do usuário (a do programa é temporária); senão, a raiz do projeto."""
-    if checkpoint():
-        return checkpoint()
+    if (path := checkpoint()) is not None:
+        return path
     if getattr(sys, "frozen", False):
         return user_data_dir() / "models" / DEFAULT_CHECKPOINT
     return project_root() / DEFAULT_CHECKPOINT

@@ -20,3 +20,7 @@ runs/
 
 # Datasets baixados (python -m omaker.relations.biored --download)
 data/
+
+# Cobertura dos testes
+.coverage
+htmlcov/

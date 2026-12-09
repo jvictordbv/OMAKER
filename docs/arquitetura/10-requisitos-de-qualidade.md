@@ -113,7 +113,7 @@ Cada cenário tem a forma: um estímulo chega, o sistema responde, e uma medida 
 
 | Id | Atributo | Estímulo | Resposta | Medida |
 |---|---|---|---|---|
-| QS-23 | Testabilidade | Um contribuidor abre um pull request | O CI roda ruff e a suíte rápida no Windows, sem rede, com um Ollama falso em HTTP local e o download desligado (`.github/workflows/ci.yml`, `tests/conftest.py`) | 226 testes; a suíte rápida exclui só os 2 testes `slow` |
+| QS-23 | Testabilidade | Um contribuidor abre um pull request | O CI roda mypy, ruff e a suíte rápida com cobertura mínima de 90% no Windows, sem rede, com um Ollama falso em HTTP local e o download desligado (`.github/workflows/ci.yml`, `tests/conftest.py`) | 405 testes e 92% de cobertura sem a interface; a suíte rápida exclui só os 2 testes `slow` |
 | QS-24 | Modificabilidade | Alguém quer usar outro provedor de LLM | Basta uma classe com `model` e `chat_json` (protocolo `LLMClient` em `omaker/llm/client.py`); o motor não muda | `tests/test_llm_protocol.py::test_engine_runs_with_any_llm_client` |
 | QS-25 | Modificabilidade | Os rótulos de relação ou os tipos de entidade mudam | A mudança é feita só em `omaker/domain/labels.py`; um checkpoint antigo é recusado com uma mensagem clara | `tests/test_relation_extractor.py::test_load_rejects_incompatible_labels` |
 

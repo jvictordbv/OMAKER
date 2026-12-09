@@ -97,7 +97,8 @@ def validate_taxonomy(raw: dict, entities) -> dict:
     for e in entities:
         base = base_of_type[e.type]
         cls = raw_inst.get(e.text.lower())
-        cls = redirect.get(cls, cls)
+        if cls is not None:
+            cls = redirect.get(cls, cls)
         # accept the LLM class only if it exists and descends from the entity's own base type
         instances[e.text] = cls if (cls in parents and root_base(cls) == base) else base
 

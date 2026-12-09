@@ -76,7 +76,7 @@ class RelationPair(dspy.Signature):
     subject_type: str = dspy.InputField()
     object: str = dspy.InputField()
     object_type: str = dspy.InputField()
-    relation: Literal[LABELS] = dspy.OutputField()
+    relation: Literal[LABELS] = dspy.OutputField()  # type: ignore[valid-type]  # rótulos montados em tempo de execução
 
 
 def make_lm(model: str, host: str | None = None):

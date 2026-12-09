@@ -37,11 +37,11 @@ def _tiny_models() -> None:
     import torch
     from transformers import BertConfig, BertModel, DistilBertConfig, DistilBertForTokenClassification
 
-    small = dict(vocab_size=50, hidden_size=16, num_hidden_layers=1, num_attention_heads=2, intermediate_size=32)
+    small: dict = dict(vocab_size=50, hidden_size=16, num_hidden_layers=1, num_attention_heads=2, intermediate_size=32)
     ids = torch.tensor([[1, 2, 3]])
     BertModel(BertConfig(**small))(ids)
-    DistilBertForTokenClassification(DistilBertConfig(vocab_size=50, dim=16, n_layers=1, n_heads=2,
-                                                      hidden_dim=32, num_labels=3))(ids)
+    tiny: dict = dict(vocab_size=50, dim=16, n_layers=1, n_heads=2, hidden_dim=32, num_labels=3)
+    DistilBertForTokenClassification(DistilBertConfig(**tiny))(ids)
 
 
 def _data_files() -> list[str]:

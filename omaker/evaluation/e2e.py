@@ -164,7 +164,8 @@ def contamination(docs) -> list[dict] | None:
 
 def _evaluate_biored(name, docs, extract, model, done, on_doc) -> dict:
     tp = fp = fn = ignored = 0
-    per_doc, errors = [], {}
+    per_doc: list[dict] = []
+    errors: dict[str, str] = {}
     with system_environment(name):
         for doc in docs:
             preds = _predict(doc, extract, model, done, on_doc, errors)
@@ -214,7 +215,9 @@ def evaluate_system(name: str, docs, extract=None, model: str = "qwen3:8b", temp
     extract = extract or default_extract
     if docs and isinstance(docs[0], BioredGoldDoc):
         return _evaluate_biored(name, docs, extract, model, done, on_doc)
-    per_doc, traps_hit, errors = [], [], {}
+    per_doc: list[dict] = []
+    traps_hit: list = []
+    errors: dict[str, str] = {}
     tp = fp = fn = 0
     held = [0, 0, 0]
     lenient_preds, lenient_gold = [], []
@@ -315,7 +318,8 @@ def main(argv=None) -> Path:
         excluded = read_pmids(args.exclude_pmids)
     if args.gold_biored:
         args.gold = str(Path(args.gold_biored) / "Test.PubTator")
-        docs, gold_kind = load_biored_gold(args.gold_biored), "biored"
+        docs: list = load_biored_gold(args.gold_biored)
+        gold_kind = "biored"
         docs = [d for d in docs if biored_pmid(d) not in excluded]
     else:
         docs, gold_kind = load_gold(args.gold), "samples"
