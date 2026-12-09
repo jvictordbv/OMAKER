@@ -27,6 +27,7 @@ from pathlib import Path
 import requests
 
 from omaker.domain.labels import NO_RELATION
+from omaker.domain.pmids import check_disjoint
 from omaker.domain.text import split_sentences
 from omaker.paths import project_root
 from omaker.relations.data import PARTS, RelationExample, Splits, save_splits
@@ -82,6 +83,10 @@ def parse_pubtator(content: str) -> list[Document]:
             if text[start:end] != mtext:
                 raise ValueError(f"PMID {pmid}: offsets {start}-{end} não batem com '{mtext}'")
             mentions.append(Mention(start, end, mtext, mtype, tuple(i.strip() for i in ids.split(","))))
+        known = {i for m in mentions for i in m.ids}
+        for rtype, id1, id2 in d["r"]:
+            if id1 not in known or id2 not in known:
+                raise ValueError(f"PMID {pmid}: relação {rtype} entre {id1} e {id2} cita id sem menção no texto")
         out.append(Document(pmid, text, tuple(mentions), tuple(d["r"])))
     return out
 
@@ -138,7 +143,7 @@ def _dedupe(examples: list[RelationExample]) -> list[RelationExample]:
 def load_biored(directory) -> Splits:
     directory = Path(directory)
     digest = hashlib.sha256()
-    parts = {}
+    parts, pmids = {}, {}
     for part in PARTS:
         path = directory / OFFICIAL_FILES[part]
         if not path.exists():
@@ -146,7 +151,10 @@ def load_biored(directory) -> Splits:
                                     f"--download")
         content = path.read_bytes()
         digest.update(content)
-        parts[part] = [e for doc in parse_pubtator(content.decode("utf-8")) for e in document_examples(doc)]
+        docs = parse_pubtator(content.decode("utf-8"))
+        pmids[part] = {d.pmid for d in docs}
+        parts[part] = [e for doc in docs for e in document_examples(doc)]
+    check_disjoint(pmids)   # um resumo de validação ou de teste no treino invalidaria a medida
     manifest = {
         "seed": None,
         "fractions": None,
