@@ -2,7 +2,7 @@
 
 Esta seção torna mensuráveis os cinco objetivos de qualidade da [seção 1.2](01-introducao-e-objetivos.md#12-objetivos-de-qualidade) e acrescenta os atributos que os sustentam (usabilidade, manutenibilidade, desempenho e qualidade preditiva). A árvore organiza os atributos; os cenários dizem, para cada um, o que acontece, como o sistema responde e como se mede.
 
-Os requisitos não funcionais (`RNF-01` a `RNF-23`) estão em [../requisitos/nao-funcionais.md](../requisitos/nao-funcionais.md). Os cenários abaixo são a visão de arquitetura desses requisitos e de alguns requisitos funcionais que têm peso de qualidade (verificação do LLM, calibração). Cada cenário cita o código e o teste que o sustentam; a correspondência com os requisitos está na [seção 10.3](#103-cenários-e-requisitos-não-funcionais).
+Os requisitos não funcionais (`RNF-01` a `RNF-25`) estão em [../requisitos/nao-funcionais.md](../requisitos/nao-funcionais.md). Os cenários abaixo são a visão de arquitetura desses requisitos e de alguns requisitos funcionais que têm peso de qualidade (verificação do LLM, calibração). Cada cenário cita o código e o teste que o sustentam; a correspondência com os requisitos está na [seção 10.3](#103-cenários-e-requisitos-não-funcionais).
 
 ## 10.1 Árvore de qualidade
 

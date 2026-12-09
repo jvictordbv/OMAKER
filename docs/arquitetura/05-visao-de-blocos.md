@@ -276,7 +276,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   metrics["metrics.py<br/>PRF, classification_prf<br/>set_prf, bootstrap_ci"]
-  e2e["e2e.py<br/>evaluate_system, contamination<br/>system_environment, main"]
+  e2e["e2e.py<br/>evaluate_system, contamination<br/>default_extract, main"]
   gold["biored_gold.py<br/>load_biored_gold, score_doc"]
   nerb["ner_biored.py<br/>evaluate, omaker_extractor, hf_extractor"]
   engine["pipeline.engine"]

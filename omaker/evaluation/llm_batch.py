@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import random
 from dataclasses import asdict
 from datetime import datetime
@@ -41,7 +40,7 @@ DEFAULTS = {
     "model": "qwen3:8b-q4_K_M",
     "host": None,          # None: OLLAMA_HOST
     "temperature": 0.0,
-    "seed": 0,             # OMAKER_LLM_SEED durante a execução
+    "seed": 0,             # semente enviada ao Ollama
     "limit": None,         # None: dev e teste inteiros
 }
 RESUME_MUST_MATCH = ("splits", "model", "temperature", "seed", "limit")
@@ -177,30 +176,22 @@ def main(argv=None, client=None) -> Path:
     if client is None:
         from omaker.llm.client import OllamaClient
 
-        client = OllamaClient(md["model"], md["host"])
+        client = OllamaClient(md["model"], md["host"], seed=md["seed"])
         client.check()   # falha já se o Ollama ou o modelo faltar
 
-    previous_seed = os.environ.get("OMAKER_LLM_SEED")
-    os.environ["OMAKER_LLM_SEED"] = str(md["seed"])
-    try:
-        for part in EVAL_PARTS:
-            part_batches = batches(data[part])
-            for prompt in PROMPTS:
-                done = results.setdefault(f"{prompt}/{part}", [])
-                if len(done) == len(part_batches):
-                    print(f"{prompt}/{part}: já feito, pulando.", flush=True)
-                    continue
-                print(f"{prompt}/{part}: lote {len(done) + 1} de {len(part_batches)}...", flush=True)
-                for batch in part_batches[len(done):]:
-                    done.append(classify_batch(client, batch, system_texts[prompt], md["temperature"]))
-                    _write_json(run / "state.json", state)
-                    if len(done) % 5 == 0 or len(done) == len(part_batches):
-                        print(f"  {prompt}/{part}: {len(done)}/{len(part_batches)} lotes", flush=True)
-    finally:
-        if previous_seed is None:
-            os.environ.pop("OMAKER_LLM_SEED", None)
-        else:
-            os.environ["OMAKER_LLM_SEED"] = previous_seed
+    for part in EVAL_PARTS:
+        part_batches = batches(data[part])
+        for prompt in PROMPTS:
+            done = results.setdefault(f"{prompt}/{part}", [])
+            if len(done) == len(part_batches):
+                print(f"{prompt}/{part}: já feito, pulando.", flush=True)
+                continue
+            print(f"{prompt}/{part}: lote {len(done) + 1} de {len(part_batches)}...", flush=True)
+            for batch in part_batches[len(done):]:
+                done.append(classify_batch(client, batch, system_texts[prompt], md["temperature"]))
+                _write_json(run / "state.json", state)
+                if len(done) % 5 == 0 or len(done) == len(part_batches):
+                    print(f"  {prompt}/{part}: {len(done)}/{len(part_batches)} lotes", flush=True)
 
     metrics = {p: {part: score([e.relation for e in data[part]], results[f"{p}/{part}"]) for part in EVAL_PARTS}
                for p in PROMPTS}

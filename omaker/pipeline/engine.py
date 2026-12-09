@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from pathlib import Path
 
-from omaker.config import entity_source
+from omaker.config import ENTITY_SOURCES, entity_source
 from omaker.domain.entities import Entity
 from omaker.domain.labels import BASE_CLASSES, DEFAULT_CONFIDENCE_THRESHOLD, NO_RELATION, RELATION_DOMAIN
 from omaker.llm.client import DEFAULT_MODEL, LLMClient, LLMError, OllamaClient
@@ -21,6 +22,30 @@ from omaker.llm.taxonomy import ask_taxonomy, validate_taxonomy
 from omaker.ontology.builder import ReasonerStatus
 from omaker.ontology.iri import DEFAULT_URI_BASE, normalize_base, ontology_iri
 from omaker.paths import default_checkpoint_path
+
+RELATION_MODES = ("auto", "pure", "llm")
+
+
+@dataclass(frozen=True)
+class ExtractionOptions:
+    """How one extraction runs. Passed explicitly, so callers (the evaluation, the GUI) never touch os.environ.
+
+    entities: ner, llm or both; None reads OMAKER_ENTITIES.
+    relations: auto (PURE if the checkpoint exists or downloads, otherwise the LLM), pure (the checkpoint is
+      required) or llm (never loads nor downloads the PURE checkpoint).
+    checkpoint: PURE checkpoint; None uses default_checkpoint_path().
+    seed: seed sent to Ollama; None reads OMAKER_LLM_SEED.
+    """
+    entities: str | None = None
+    relations: str = "auto"
+    checkpoint: Path | None = None
+    seed: int | None = None
+
+    def __post_init__(self):
+        if self.entities is not None and self.entities not in ENTITY_SOURCES:
+            raise ValueError(f"entities='{self.entities}' inválido; use ner, llm ou both.")
+        if self.relations not in RELATION_MODES:
+            raise ValueError(f"relations='{self.relations}' inválido; use auto, pure ou llm.")
 
 
 @dataclass(frozen=True)
@@ -57,9 +82,9 @@ def filter_by_domain(triples, log):
 # ----------------------------------------------------------------------------- engine
 class HybridEngine:
     @staticmethod
-    def _client(modelo_llm, temp_llm, log):
+    def _client(modelo_llm, temp_llm, log, seed=None):
         model = modelo_llm or DEFAULT_MODEL
-        client = OllamaClient(model=model)
+        client = OllamaClient(model=model, seed=seed)
         client.check()
         return client
 
@@ -78,13 +103,15 @@ class HybridEngine:
         return model.predict(pairs), threshold
 
     @staticmethod
-    def extrair(texto, modelo_llm, temp_llm, log, ner=None, client: LLMClient | None = None, with_taxonomy=True):
+    def extrair(texto, modelo_llm, temp_llm, log, ner=None, client: LLMClient | None = None, with_taxonomy=True,
+                options: ExtractionOptions | None = None):
         """text -> (taxonomy, triples). Separate from OWL building so it can be tested/reused."""
         from omaker.nlp.ner import BiomedicalNER
         from omaker.nlp.pairs import generate_pairs
 
-        # Where entities come from: "ner" (model only), "llm" (Qwen only) or "both" (merged); OMAKER_ENTITIES.
-        source = entity_source()
+        options = options or ExtractionOptions()
+        # Where entities come from: "ner" (model only), "llm" (Qwen only) or "both" (merged).
+        source = options.entities or entity_source()
         # O Ollama só é conferido se alguma etapa for usar o LLM. Quando já se sabe que vai (entidades pelo LLM ou
         # taxonomia), confere logo, antes do NER; senão, só se as relações caírem no LLM (sem checkpoint do PURE).
         clients: list[LLMClient | None] = [client]
@@ -92,7 +119,7 @@ class HybridEngine:
         def llm() -> LLMClient:
             current = clients[0]
             if current is None:
-                current = clients[0] = HybridEngine._client(modelo_llm, temp_llm, log)
+                current = clients[0] = HybridEngine._client(modelo_llm, temp_llm, log, options.seed)
             return current
 
         if source in ("llm", "both") or with_taxonomy:
@@ -127,12 +154,14 @@ class HybridEngine:
 
         triples = []
         if pairs:
-            checkpoint = default_checkpoint_path()
-            if not checkpoint.exists():
+            checkpoint = Path(options.checkpoint or default_checkpoint_path())
+            if options.relations != "llm" and not checkpoint.exists():
                 from omaker.relations import download
 
                 download.ensure_pure_checkpoint(checkpoint, log)
-            if checkpoint.exists():
+            if options.relations == "pure" and not checkpoint.exists():
+                raise FileNotFoundError(f"relations='pure' precisa do checkpoint do PURE em {checkpoint}.")
+            if options.relations != "llm" and checkpoint.exists():
                 preds, threshold = HybridEngine._relations_pure(pairs, log, checkpoint)
             else:
                 preds, threshold = classify_pairs(llm(), pairs, temp_llm, log), 0.0

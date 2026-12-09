@@ -51,7 +51,7 @@ def test_generation_without_entities_fails_with_the_message_and_writes_no_owl(fa
     monkeypatch.setattr(ner_mod, "BiomedicalNER", lambda *a, **k: SimpleNamespace(extract=lambda _t: [],
                                                                                    last_rejected=[]))
     monkeypatch.setattr(he.HybridEngine, "_client",
-                        staticmethod(lambda modelo, temp, log: OllamaClient("qwen3:8b", fake_ollama.host)))
+                        staticmethod(lambda modelo, temp, log, seed=None: OllamaClient("qwen3:8b", fake_ollama.host)))
     fake_ollama.script[:] = [json.dumps({"entities": []})]   # o LLM (modo both) também não acha nada
     out = tmp_path / "saida"
     with pytest.raises(ValueError) as exc:

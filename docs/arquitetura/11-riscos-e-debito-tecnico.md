@@ -70,7 +70,7 @@ O único `TODO` no código é o do ícone, em `OMAKER.spec`; não há `FIXME`. O
 | DT-20 | Exemplos cujo nome não é achado na frase são descartados sem aviso. | `_samples` e `to_sample` em `omaker/relations/train.py` | Contar e registrar os descartes no relatório. |
 | DT-21 | O determinismo na GPU não é configurado (`torch.use_deterministic_algorithms`). | `set_seeds` em `omaker/relations/train.py` | Ativar como opção da configuração de treino. |
 | DT-22 | O download do BioRED não é retomável: um download interrompido apaga o `.part` e recomeça do zero (o do checkpoint usa `Range`). | `download` em `omaker/relations/biored.py` | Reaproveitar `download_file` de `omaker/relations/download.py`. |
-| DT-23 | A avaliação altera `os.environ` do processo inteiro enquanto roda cada sistema. Funciona na linha de comando, mas não serve para rodar sistemas em paralelo nem dentro da interface. | `system_environment` em `omaker/evaluation/e2e.py` | Passar a fonte de entidades e o checkpoint como parâmetros do motor. |
+| DT-23 | A avaliação altera `os.environ` do processo inteiro enquanto roda cada sistema. Funciona na linha de comando, mas não serve para rodar sistemas em paralelo nem dentro da interface. | `system_environment` em `omaker/evaluation/e2e.py` | Passar a fonte de entidades e o checkpoint como parâmetros do motor. **Resolvido:** `ExtractionOptions` em `omaker/pipeline/engine.py` leva a fonte de entidades, o modo das relações, o checkpoint e a semente; a avaliação não altera mais `os.environ`, e o sistema `llm` deixou de poder baixar o checkpoint para um caminho em `runs/` (RNF-25). |
 
 ### Segurança, empacotamento e testes
 

@@ -27,8 +27,9 @@ class LLMClient(Protocol):
 
 class OllamaClient:
     def __init__(self, model: str = DEFAULT_MODEL, host: str | None = None, num_ctx: int = 8192, timeout: int = 600,
-                 max_tokens: int = 4096):
+                 max_tokens: int = 4096, seed: int | None = None):
         self.model = model
+        self.seed = seed   # None: OMAKER_LLM_SEED, lido a cada pedido
         self.host = (host or ollama_host()).rstrip("/")  # None: OLLAMA_HOST lido agora
         self.num_ctx = num_ctx   # Ollama's default (2-4k) silently truncates long prompts
         self.timeout = timeout
@@ -75,7 +76,7 @@ class OllamaClient:
 
     def _options(self, temperature: float) -> dict:
         options = {"temperature": temperature, "num_ctx": self.num_ctx, "num_predict": self.max_tokens}
-        seed = llm_seed()  # OMAKER_LLM_SEED, lido na hora: a avaliação fixa 0 para poder repetir
+        seed = self.seed if self.seed is not None else llm_seed()  # a avaliação fixa 0 para poder repetir
         if seed is not None:
             options["seed"] = seed
         return options
