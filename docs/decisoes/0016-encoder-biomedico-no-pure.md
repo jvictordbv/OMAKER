@@ -57,6 +57,10 @@ No classificador, os intervalos não se sobrepõem: o ganho é maior que o ruíd
 - O checkpoint tem o mesmo tamanho (cerca de 438 MB), e a primeira carga baixa a configuração e o tokenizador do BiomedBERT, como hoje acontece com o SpanBERT.
 - Trocar o padrão exige subir o checkpoint e a calibração numa Release nova e atualizar `PURE_MODEL` em `omaker/relations/download.py` com os sha256.
 
+## Andamento
+
+- 2026-12-09: BioLinkBERT-base (`michiyasunaga/BioLinkBERT-base`, revisão fixa, `configs/pure_biored_biolinkbert.toml`), mesmos dados e hiperparâmetros. Validação 0,785 (IC 0,744 a 0,821) e teste 0,843 (IC 0,808 a 0,878), contra 0,796 e 0,851 do BiomedBERT; `causes` / `treats` no teste 0,869 / 0,788. Empate dentro do ruído, com `treats` pior: o BiomedBERT continua a proposta (`runs/20261209-030423-pure-biored-biolinkbert`).
+
 ## Referências
 
 - `omaker/domain/labels.py` (`BIOMED_MODEL_NAME`, `ENCODER_REVISIONS`), `omaker/relations/model.py`, `configs/pure_biored_biomedbert.toml`.
