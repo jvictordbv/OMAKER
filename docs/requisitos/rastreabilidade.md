@@ -4,22 +4,22 @@ Liga cada requisito ao código que o implementa e aos testes que o verificam. Os
 
 ## Sumário
 
-- [Extração de entidades](#extração-de-entidades) (13 requisitos)
-- [Extração de relações](#extração-de-relações) (11 requisitos)
+- [Extração de entidades](#extração-de-entidades) (14 requisitos)
+- [Extração de relações](#extração-de-relações) (12 requisitos)
 - [Geração de ontologia](#geração-de-ontologia) (16 requisitos)
-- [Atualização de ontologia](#atualização-de-ontologia) (9 requisitos)
+- [Atualização de ontologia](#atualização-de-ontologia) (10 requisitos)
 - [Sinônimos](#sinônimos) (9 requisitos)
 - [Integração com LLM](#integração-com-llm) (10 requisitos)
-- [Modelo de relações](#modelo-de-relações) (26 requisitos)
-- [Avaliação](#avaliação) (22 requisitos)
-- [Interface](#interface) (11 requisitos)
+- [Modelo de relações](#modelo-de-relações) (29 requisitos)
+- [Avaliação](#avaliação) (27 requisitos)
+- [Interface](#interface) (12 requisitos)
 - [Distribuição](#distribuição) (9 requisitos)
-- [Configuração](#configuração) (11 requisitos)
-- [Requisitos não funcionais](#requisitos-não-funcionais) (23 requisitos)
+- [Configuração](#configuração) (13 requisitos)
+- [Requisitos não funcionais](#requisitos-não-funcionais) (24 requisitos)
 - [Requisitos sem teste automatizado](#requisitos-sem-teste-automatizado)
 - [Requisitos com cobertura parcial](#requisitos-com-cobertura-parcial)
 
-Total: 181 requisitos (157 funcionais e 24 não funcionais); 180 com pelo menos um teste automatizado.
+Total: 185 requisitos (161 funcionais e 24 não funcionais); 184 com pelo menos um teste automatizado.
 
 ## Extração de entidades
 
@@ -138,7 +138,7 @@ Total: 181 requisitos (157 funcionais e 24 não funcionais); 180 com pelo menos 
 | [MOD-10](especificacoes/modelo-de-relacoes/spec.md#requisito-retomada-sem-o-que-retomar-mod-10) Retomada sem o que retomar | `omaker/relations/train.py` | `test_training.py::test_resume_of_finished_run_does_nothing`<br>`test_training.py::test_resume_without_checkpoint_fails_clearly` |
 | [MOD-11](especificacoes/modelo-de-relacoes/spec.md#requisito-divisão-ausente-mod-11) Divisão ausente | `omaker/relations/train.py` | `test_training.py::test_missing_splits_dir_fails_clearly` |
 | [MOD-12](especificacoes/modelo-de-relacoes/spec.md#requisito-instalação-explícita-do-checkpoint-mod-12) Instalação explícita do checkpoint | `omaker/relations/train.py` | `test_training.py::test_gui_checkpoint_untouched_without_install`<br>`test_training.py::test_install_removes_a_stale_calibration` |
-| [MOD-13](especificacoes/modelo-de-relacoes/spec.md#requisito-leitura-do-formato-pubtator-mod-13) Leitura do formato PubTator | `omaker/relations/biored.py` | `test_biored.py::test_parse_pubtator_reads_text_mentions_and_relations`<br>`test_biored.py::test_parse_pubtator_rejects_offsets_that_do_not_match_the_text` |
+| [MOD-13](especificacoes/modelo-de-relacoes/spec.md#requisito-leitura-do-formato-pubtator-mod-13) Leitura do formato PubTator | `omaker/relations/biored.py` | `test_biored.py::test_parse_pubtator_reads_text_mentions_and_relations`<br>`test_biored.py::test_parse_pubtator_rejects_offsets_that_do_not_match_the_text`<br>`test_biored.py::test_parse_pubtator_rejects_a_relation_with_an_id_that_has_no_mention` |
 | [MOD-14](especificacoes/modelo-de-relacoes/spec.md#requisito-download-do-biored-mod-14) Download do BioRED | `omaker/relations/biored.py` | `test_biored.py::test_download_extracts_only_pubtator_and_skips_when_done`<br>`test_biored.py::test_download_interrupted_leaves_no_zip_and_retries`<br>`test_biored.py::test_download_reuses_existing_zip`<br>`test_biored.py::test_load_biored_missing_file_says_how_to_get_it` |
 | [MOD-15](especificacoes/modelo-de-relacoes/spec.md#requisito-conversão-do-biored-mod-15) Conversão do BioRED | `omaker/relations/biored.py` | `test_biored.py::test_document_examples_maps_labels_per_sentence`<br>`test_biored.py::test_document_examples_use_sentence_relative_spans_and_omaker_types`<br>`test_biored.py::test_pair_split_across_sentences_gives_no_example`<br>`test_biored.py::test_load_biored_uses_official_parts`<br>`test_biored.py::test_cli_writes_splits` |
 | [MOD-16](especificacoes/modelo-de-relacoes/spec.md#requisito-amostra-para-conferência-manual-mod-16) Amostra para conferência manual | `omaker/relations/biored.py` | `test_biored.py::test_review_sample_is_balanced_csv` |
@@ -154,6 +154,7 @@ Total: 181 requisitos (157 funcionais e 24 não funcionais); 180 com pelo menos 
 | [MOD-26](especificacoes/modelo-de-relacoes/spec.md#requisito-download-explícito-mod-26) Download explícito | `omaker/relations/download.py` | `test_download.py::test_download_command_downloads_even_with_automatic_download_disabled`<br>`test_download.py::test_download_command_uses_the_default_checkpoint_path_without_dest`<br>`test_download.py::test_download_command_exits_with_1_on_failure` |
 | [MOD-27](especificacoes/modelo-de-relacoes/spec.md#requisito-calibração-do-modelo-publicado-mod-27) Calibração do modelo publicado | `omaker/relations/download.py` | `tests/test_download.py::test_missing_calibration_of_the_published_model_is_downloaded_again`, `tests/test_download.py::test_calibration_is_not_downloaded_for_another_model`, `tests/test_download.py::test_calibration_failure_keeps_the_model_and_says_so` |
 | [MOD-28](especificacoes/modelo-de-relacoes/spec.md#requisito-carga-do-checkpoint-sem-baixar-o-encoder-mod-28) Carga do checkpoint sem baixar o encoder | `omaker/relations/model.py` | `test_relation_extractor.py::test_load_builds_encoder_from_config_without_base_weights`<br>`test_relation_extractor.py::test_load_uses_weights_only` |
+| [MOD-29](especificacoes/modelo-de-relacoes/spec.md#requisito-treino-validação-e-teste-sem-resumo-em-comum-mod-29) Treino, validação e teste sem resumo em comum | `omaker/relations/biored.py`, `omaker/domain/pmids.py` | `test_biored.py::test_load_biored_refuses_an_abstract_in_two_parts`<br>`test_pmids.py::test_check_disjoint_names_the_parts_that_share_pmids`<br>`test_pmids.py::test_normalize_pmid_accepts_common_spellings` |
 
 ## Avaliação
 
@@ -183,6 +184,9 @@ Total: 181 requisitos (157 funcionais e 24 não funcionais); 180 com pelo menos 
 | [AVA-22](especificacoes/avaliacao/spec.md#requisito-outro-ner-medido-ava-22) Outro NER medido | `omaker/evaluation/ner_biored.py` | `test_ner_biored.py::test_hf_labels_map_to_gold_types` |
 | [AVA-23](especificacoes/avaliacao/spec.md#requisito-otimização-reproduzível-do-prompt-de-relações-ava-23) Otimização reproduzível do prompt de relações | `omaker/llm/optimize.py` | `test_llm_optimize.py::test_full_run_writes_metrics_report_and_plain_prompt`<br>`test_llm_optimize.py::test_resume_skips_finished_steps`<br>`test_llm_optimize.py::test_resume_refuses_changed_settings`<br>`test_llm_optimize.py::test_install_copies_the_prompt` |
 | [AVA-24](especificacoes/avaliacao/spec.md#requisito-prompt-de-relações-medido-em-lotes-como-no-pipeline-ava-24) Prompt de relações medido em lotes, como no pipeline | `omaker/evaluation/llm_batch.py`, `omaker/llm/relations.py` | `test_llm_batch_eval.py::test_full_run_scores_both_prompts_on_dev_and_test_in_batches`<br>`test_llm_batch_eval.py::test_failed_batch_counts_as_no_relation_and_is_reported`<br>`test_llm_batch_eval.py::test_resume_continues_from_the_next_batch`<br>`test_llm_batch_eval.py::test_resume_refuses_changed_settings_or_prompt` |
+| [AVA-25](especificacoes/avaliacao/spec.md#requisito-resumos-excluídos-por-pmid-ava-25) Resumos excluídos por PMID | `omaker/evaluation/e2e.py`, `omaker/evaluation/ner_biored.py`, `omaker/domain/pmids.py` | `test_e2e.py::test_exclude_pmids_drops_biored_documents_before_the_limit`<br>`test_e2e.py::test_exclude_pmids_requires_the_biored_gold`<br>`test_ner_biored.py::test_exclude_pmids_measures_only_the_remaining_abstracts_with_a_ci`<br>`test_pmids.py::test_read_pmids_skips_comments_and_blank_lines`<br>`test_pmids.py::test_shipped_bc5cdr_overlap_list_has_the_21_test_abstracts` |
+| [AVA-26](especificacoes/avaliacao/spec.md#requisito-intervalo-de-confiança-por-documento-ava-26) Intervalo de confiança por documento | `omaker/evaluation/metrics.py`, `omaker/evaluation/e2e.py`, `omaker/evaluation/ner_biored.py` | `test_metrics.py::test_document_f1_ci_resamples_documents_and_contains_the_point`<br>`test_e2e.py::test_biored_result_and_report_carry_the_document_bootstrap_ci`<br>`test_ner_biored.py::test_exclude_pmids_measures_only_the_remaining_abstracts_with_a_ci` |
+| [AVA-27](especificacoes/avaliacao/spec.md#requisito-ner-registrado-na-avaliação-ava-27) NER registrado na avaliação | `omaker/evaluation/e2e.py` | `test_e2e.py::test_ner_model_is_recorded_and_resume_refuses_another`<br>`test_e2e.py::test_resume_of_a_run_recorded_before_ner_model_existed_assumes_d4data` |
 
 ## Interface
 

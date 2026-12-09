@@ -57,6 +57,16 @@ Esperadas, se a proposta for aceita.
 ## Andamento
 
 - 2026-11-25: o modelo do BC5CDR passou a ser escolhível, sem mudar o padrão: `OMAKER_NER_MODEL=bc5cdr` (requisitos CFG-13 e ENT-14), com a tipagem de sintomas pela Symptom Ontology proposta acima. Para comparar: `uv run python -m omaker.evaluation.ner_biored --ner bc5cdr`. A decisão de trocar o padrão continua com o João Victor.
+- 2026-12-09: refeita a medição sem vazamento e com intervalo de confiança (AVA-25, AVA-26). 21 dos 100 resumos de teste do BioRED estão no treino ou na validação do BC5CDR, em que o modelo candidato foi treinado (`omaker/evaluation/gold/biored_test_em_bc5cdr.txt`); os números abaixo separam os 79 resumos que ele não viu. Checkpoint do PURE: o publicado (`pure-biored-v1`).
+
+| Medida | `d4data` (atual) | BC5CDR (candidato) |
+|---|---|---|
+| F1 do NER, 100 resumos | 0,409 (IC 0,361 a 0,456) | 0,814 (IC 0,777 a 0,845) |
+| F1 do NER, 79 resumos limpos | 0,371 (IC 0,317 a 0,424) | 0,780 (IC 0,734 a 0,818) |
+| F1 estrito do `pure`, 100 resumos | 0,13 (IC 0,07 a 0,19) | 0,45 (IC 0,36 a 0,53) |
+| F1 estrito do `pure`, 79 resumos limpos | 0,09 (IC 0,04 a 0,15) | 0,40 (IC 0,28 a 0,52) |
+
+  Os 21 resumos vazados também são mais fáceis para o `d4data`, que nunca os viu (0,505 contra 0,371 no NER), então o vazamento infla pouco além da facilidade dos textos. Nos resumos limpos, os intervalos não se sobrepõem: a troca melhora o NER e o sistema `pure` de ponta a ponta. A avaliação que motivava a decisão está feita; falta o OK do João Victor.
 
 ## Referências
 

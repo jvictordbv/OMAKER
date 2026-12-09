@@ -284,3 +284,65 @@ def test_contamination_with_hashed_training_texts(docs, monkeypatch, tmp_path):
     monkeypatch.setenv("OMAKER_CHECKPOINT", str(ckpt))
     r = evaluate_system("pure", docs, extract=lambda t, m: [])
     assert r["contamination"] and r["contamination"][0]["doc"] == "amostra-2"
+
+
+def test_biored_result_and_report_carry_the_document_bootstrap_ci(monkeypatch, tmp_path):
+    from omaker.evaluation import e2e
+    data = _biored_dir(tmp_path / "data", 3)
+    answers = iter([[("Cisplatin", "causes", "nephrotoxicity")], [], [("Glucose", "causes", "diabetes")]])
+    monkeypatch.setattr(e2e, "default_extract", lambda text, model: next(answers))
+    run = e2e.main(["--systems", "llm", "--gold-biored", str(data), "--runs-dir", str(tmp_path / "runs")])
+    (res,) = json.loads((run / "results.json").read_text(encoding="utf-8"))["results"]
+    lo, hi = res["strict_ci"]
+    assert lo <= res["strict"]["f1"] <= hi
+    report = (run / "report.md").read_text(encoding="utf-8")
+    assert "| IC 95% |" in report and f"{lo:.2f} a {hi:.2f}" in report and "bootstrap de documentos" in report
+
+
+def test_exclude_pmids_drops_biored_documents_before_the_limit(monkeypatch, tmp_path):
+    from omaker.evaluation import e2e
+    data = _biored_dir(tmp_path / "data", 3)
+    excl = tmp_path / "excluir.txt"
+    excl.write_text("# vistos no treino\nPMID:1\n", encoding="utf-8")
+    monkeypatch.setattr(e2e, "default_extract", lambda text, model: [])
+    run = e2e.main(["--systems", "llm", "--gold-biored", str(data), "--exclude-pmids", str(excl), "--limit", "1",
+                    "--runs-dir", str(tmp_path / "runs")])
+    saved = json.loads((run / "results.json").read_text(encoding="utf-8"))
+    assert [d["doc"] for d in saved["results"][0]["per_doc"]] == ["biored-2"]
+    meta = saved["metadata"]
+    assert meta["n_excluded"] == 1 and meta["n_docs"] == 1 and len(meta["exclude_pmids_sha256"]) == 64
+    assert "sem os 1 PMIDs" in (run / "report.md").read_text(encoding="utf-8")
+
+
+def test_exclude_pmids_requires_the_biored_gold(tmp_path):
+    from omaker.evaluation import e2e
+    excl = tmp_path / "excluir.txt"
+    excl.write_text("1\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        e2e.main(["--systems", "llm", "--exclude-pmids", str(excl), "--runs-dir", str(tmp_path / "runs")])
+
+
+def test_ner_model_is_recorded_and_resume_refuses_another(monkeypatch, tmp_path):
+    from omaker.evaluation import e2e
+    monkeypatch.setattr(e2e, "evaluate_system", lambda name, *a, **k: _fake_result(name))
+    monkeypatch.setenv("OMAKER_NER_MODEL", "bc5cdr")
+    run = e2e.main(["--systems", "llm", "--runs-dir", str(tmp_path / "runs")])
+    saved = json.loads((run / "results.json").read_text(encoding="utf-8"))
+    assert saved["metadata"]["ner_model"] == "bc5cdr"
+    assert "NER: `bc5cdr`" in (run / "report.md").read_text(encoding="utf-8")
+    monkeypatch.setenv("OMAKER_NER_MODEL", "d4data")
+    with pytest.raises(ValueError, match="ner_model"):
+        e2e.main(["--systems", "ner+llm", "--resume", str(run)])
+
+
+def test_resume_of_a_run_recorded_before_ner_model_existed_assumes_d4data(monkeypatch, tmp_path):
+    from omaker.evaluation import e2e
+    monkeypatch.setattr(e2e, "evaluate_system", lambda name, *a, **k: _fake_result(name))
+    monkeypatch.delenv("OMAKER_NER_MODEL", raising=False)
+    run = e2e.main(["--systems", "llm", "--runs-dir", str(tmp_path / "runs")])
+    path = run / "results.json"
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    for key in ("ner_model", "exclude_pmids_sha256"):
+        del saved["metadata"][key]
+    path.write_text(json.dumps(saved), encoding="utf-8")
+    assert e2e.main(["--systems", "ner+llm", "--resume", str(run)]) == run

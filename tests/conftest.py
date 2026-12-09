@@ -21,6 +21,13 @@ def default_ner_model(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_real_checkpoint(tmp_path, monkeypatch):
+    """Os testes partem sem checkpoint do PURE, mesmo com o publicado baixado na raiz (omaker_pure.pt) ou
+    OMAKER_CHECKPOINT definido na máquina; quem precisa de um aponta OMAKER_CHECKPOINT para o seu."""
+    monkeypatch.setenv("OMAKER_CHECKPOINT", str(tmp_path / "sem-checkpoint" / "omaker_pure.pt"))
+
+
+@pytest.fixture(autouse=True)
 def isolated_qsettings(tmp_path, monkeypatch):
     """Nenhum teste lê ou grava as configurações reais do usuário (registro MeuMestrado/OntoGenApp)."""
     from PySide6.QtCore import QSettings

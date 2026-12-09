@@ -184,9 +184,9 @@ Fonte: `omaker/relations/train.py` ; Verificado por: `tests/test_training.py::te
 
 ### Requisito: Leitura do formato PubTator (MOD-13)
 
-O sistema DEVE ler os arquivos PubTator do BioRED (título, resumo, menções e relações) e DEVE recusar o documento em que o trecho indicado pelas posições de uma menção não bate com o texto da menção.
+O sistema DEVE ler os arquivos PubTator do BioRED (título, resumo, menções e relações) e DEVE recusar o documento em que o trecho indicado pelas posições de uma menção não bate com o texto da menção, ou em que uma relação cita um id que nenhuma menção do documento tem.
 
-Fonte: `omaker/relations/biored.py` ; Verificado por: `tests/test_biored.py::test_parse_pubtator_reads_text_mentions_and_relations`, `tests/test_biored.py::test_parse_pubtator_rejects_offsets_that_do_not_match_the_text`
+Fonte: `omaker/relations/biored.py` ; Verificado por: `tests/test_biored.py::test_parse_pubtator_reads_text_mentions_and_relations`, `tests/test_biored.py::test_parse_pubtator_rejects_offsets_that_do_not_match_the_text`, `tests/test_biored.py::test_parse_pubtator_rejects_a_relation_with_an_id_that_has_no_mention`
 
 #### Cenário: posições erradas
 
@@ -414,3 +414,15 @@ Fonte: `omaker/relations/model.py` ; Verificado por: `tests/test_relation_extrac
 - **QUANDO** o pipeline carrega o PURE
 - **ENTÃO** os pesos do SpanBERT base (cerca de 412 MB) não são baixados
 - **E** as previsões são as mesmas do modelo salvo
+
+### Requisito: Treino, validação e teste sem resumo em comum (MOD-29)
+
+Ao montar os exemplos do BioRED, o sistema DEVE falhar se o mesmo PMID aparecer em dois conjuntos (treino, validação, teste), nomeando os conjuntos e os PMIDs repetidos. Corpora biomédicos reaproveitam resumos uns dos outros (21 dos 100 resumos de teste do BioRED estão no treino ou na validação do BC5CDR), e um resumo de teste no treino invalida a medida.
+
+Fonte: `omaker/relations/biored.py` (`load_biored`), `omaker/domain/pmids.py` ; Verificado por: `tests/test_biored.py::test_load_biored_refuses_an_abstract_in_two_parts`, `tests/test_pmids.py::test_check_disjoint_names_the_parts_that_share_pmids`, `tests/test_pmids.py::test_normalize_pmid_accepts_common_spellings`
+
+#### Cenário: resumo de teste no treino
+
+- **DADO** arquivos do BioRED em que um PMID do teste também está no treino
+- **QUANDO** os exemplos são montados
+- **ENTÃO** a montagem falha com uma mensagem que cita `'train' e em 'test'` e o PMID

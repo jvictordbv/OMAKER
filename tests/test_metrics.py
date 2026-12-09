@@ -44,3 +44,15 @@ def test_bootstrap_ci_contains_point_and_is_reproducible():
     lo, hi = bootstrap_ci(golds, preds, micro_f1, n=300, seed=3)
     assert lo <= point <= hi
     assert (lo, hi) == bootstrap_ci(golds, preds, micro_f1, n=300, seed=3)
+
+
+def test_document_f1_ci_resamples_documents_and_contains_the_point():
+    from omaker.evaluation.metrics import _prf, document_f1_ci
+
+    counts = [(2, 1, 0), (0, 2, 1), (3, 0, 1), (1, 1, 1), (0, 0, 2)] * 4
+    point = _prf(*(sum(c[i] for c in counts) for i in range(3))).f1
+    lo, hi = document_f1_ci(counts, n=300, seed=1)
+    assert lo <= point <= hi and lo < hi
+    assert (lo, hi) == document_f1_ci(counts, n=300, seed=1)
+    assert document_f1_ci([(1, 0, 0)] * 5) == (1.0, 1.0)
+    assert document_f1_ci([]) == (0.0, 0.0)

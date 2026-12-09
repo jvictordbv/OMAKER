@@ -11,6 +11,7 @@ datas += [
     ('omaker/resources/symp.owl', 'omaker/resources'),
     ('omaker/relations/train_relations.json', 'omaker/relations'),
     ('omaker/evaluation/gold/samples.json', 'omaker/evaluation/gold'),
+    ('omaker/evaluation/gold/biored_test_em_bc5cdr.txt', 'omaker/evaluation/gold'),
 ]
 # Prompt de relações otimizado (python -m omaker.llm.optimize --install): só existe depois da otimização.
 if os.path.isfile('omaker/llm/prompts/relations_optimized.json'):

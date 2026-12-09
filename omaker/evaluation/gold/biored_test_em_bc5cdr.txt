@@ -1,0 +1,25 @@
+# Resumos de teste do BioRED que também estão no treino ou na validação do BC5CDR (CDR.Corpus.v010516).
+# O NER opcional (judithrosell/BC5CDR_PubMedBERT_NER) foi treinado no BC5CDR; para medi-lo sem vazamento:
+#   uv run python -m omaker.evaluation.ner_biored --ner bc5cdr --exclude-pmids omaker/evaluation/gold/biored_test_em_bc5cdr.txt
+# Origem: cruzamento dos PMIDs de data/biored/Test.PubTator com CDR_TrainingSet e CDR_DevelopmentSet (2026-12-08).
+15036754
+15130900
+15233872
+15673851
+15811908
+16116131
+16428827
+16629641
+16820346
+16844102
+17491223
+17511042
+17562951
+17879945
+18439803
+18441470
+1848636
+18503483
+19957053
+20705401
+9672936
