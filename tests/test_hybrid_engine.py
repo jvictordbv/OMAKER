@@ -310,3 +310,20 @@ def test_explicit_client_seed_wins_over_the_environment(fake_ollama, monkeypatch
     fake_ollama.script[:] = [json.dumps({"ok": True})]
     OllamaClient("qwen3:8b", fake_ollama.host, seed=2).chat_json("s", "u", {"type": "object"})
     assert fake_ollama.calls[-1]["options"]["seed"] == 2
+
+
+def test_merge_keeps_ner_mentions_when_the_llm_proposes_a_longer_overlapping_span():
+    # BioRED anota "arrhythmias"; o LLM propõe "perinatal onset of arrhythmias". Se o trecho longo vencesse,
+    # o par certo sumiria (análise de 2026-12-10: 29 acertos perdidos no teste do BioRED).
+    text = "Lidocaine treats perinatal onset of arrhythmias."
+    ner = [Entity("Lidocaine", 0, 9, "DRUG", 0.99), Entity("arrhythmias", 36, 47, "DISEASE", 0.98)]
+    llm = [Entity("perinatal onset of arrhythmias", 17, 47, "DISEASE", 0.75), Entity("Lidocaine", 0, 9, "DRUG", 0.75)]
+    assert text[36:47] == "arrhythmias" and text[17:47] == "perinatal onset of arrhythmias"
+    assert merge_entities(ner, llm) == ner
+
+
+def test_merge_adds_llm_mentions_where_the_ner_found_nothing():
+    ner = [Entity("Aspirin", 0, 7, "DRUG", 0.99)]
+    llm = [Entity("stroke", 17, 23, "DISEASE", 0.75), Entity("acute stroke", 11, 23, "DISEASE", 0.75)]
+    # Entre propostas do LLM que se sobrepõem, fica a mais longa.
+    assert merge_entities(ner, llm) == [ner[0], llm[1]]
