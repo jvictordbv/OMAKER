@@ -68,6 +68,8 @@ Esperadas, se a proposta for aceita.
 
   Os 21 resumos vazados também são mais fáceis para o `d4data`, que nunca os viu (0,505 contra 0,371 no NER), então o vazamento infla pouco além da facilidade dos textos. Nos resumos limpos, os intervalos não se sobrepõem: a troca melhora o NER e o sistema `pure` de ponta a ponta. A avaliação que motivava a decisão está feita; falta o OK do João Victor.
 
+- 2026-12-10: implementação pronta, junto com o registro 0016, à espera do OK do João Victor: o NER do BC5CDR como padrão (`OMAKER_NER_MODEL`, `omaker/config.py`) e o checkpoint `pure-biored-v2`, com o BiomedBERT (`omaker/relations/download.py`). O status passa a Aceita com o OK dele.
+
 ## Referências
 
 - `omaker/nlp/ner.py` (`BiomedicalNER`), `omaker/domain/labels.py` (`NER_MODEL_NAME`, `ALLOWED_TYPE_PAIRS`), `omaker/evaluation/ner_biored.py`, `omaker/ontology/alignment.py`.

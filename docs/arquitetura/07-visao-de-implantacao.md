@@ -27,7 +27,7 @@ flowchart TB
       internal["Bibliotecas, owlready2 com HermiT<br/>symp.owl, LICENSE"]
       ckB[("LOCALAPPDATA/OMAKER/models<br/>omaker_pure.pt e calibracao")]
     end
-    hfcache[("Cache do Hugging Face<br/>NER, SpanBERT, Sentence-BERT")]
+    hfcache[("Cache do Hugging Face<br/>NER, BiomedBERT, Sentence-BERT")]
     reg[("QSettings no registro do usuario<br/>MeuMestrado/OntoGenApp")]
     owlfiles[("Pasta de destino dos .owl")]
     ollama["Ollama<br/>localhost:11434"]
@@ -36,7 +36,7 @@ flowchart TB
   end
   subgraph net["Internet"]
     hf["Hugging Face Hub"]
-    rel["GitHub Releases<br/>pure-biored-v1 e v0.3.0"]
+    rel["GitHub Releases<br/>pure-biored-v2 e v0.3.x"]
     ncbi["FTP do NCBI, BioRED"]
   end
   code --> ckA
@@ -116,4 +116,4 @@ Detalhes que sustentam a confiança no executável:
 - **Escrita mínima.** O padrão dos dois workflows é `contents: read`; só o job `release`, que roda num runner separado e não executa código do repositório, recebe `contents: write`.
 - **Guardas de empacotamento na suíte rápida.** `tests/test_packaging.py` confere que o `.spec` é Python válido, lista todos os arquivos de dados do pacote, leva a `LICENSE` e que a versão de `omaker/__init__.py` bate com a do `pyproject.toml`.
 
-A Release do modelo (`pure-biored-v1`) não é montada pelo CI: os arquivos são preparados com `python -m omaker.relations.release` e enviados à mão, e os sha256 publicados ficam fixos em `omaker/relations/download.py` (`tests/test_download.py::test_published_hashes_are_filled_in`).
+A Release do modelo (`pure-biored-v2`, que substitui a `pure-biored-v1`) não é montada pelo CI: os arquivos são preparados com `python -m omaker.relations.release` e enviados à mão, e os sha256 publicados ficam fixos em `omaker/relations/download.py` (`tests/test_download.py::test_published_hashes_are_filled_in`). Cada modelo publicado tem um nome local próprio (`omaker_pure_v2.pt`); depois de baixar o novo, o anterior é apagado da mesma pasta só se o sha256 dele for o publicado (`PREVIOUS_MODELS`).

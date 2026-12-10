@@ -219,3 +219,57 @@ def test_download_command_exits_with_1_on_failure(tmp_path, monkeypatch):
     dest = tmp_path / "omaker_pure.pt"
     assert dl.main(["--dest", str(dest)]) == 1
     assert not dest.exists()
+
+
+# ---- troca do modelo publicado: o anterior é apagado só se for mesmo o publicado (sha256)
+def test_previous_published_model_and_its_calibration_are_removed(tmp_path, monkeypatch):
+    old = tmp_path / "omaker_pure.pt"
+    old.write_bytes(b"v1")
+    (tmp_path / "omaker_pure.calibration.json").write_text("{}")
+    monkeypatch.setattr(dl, "PREVIOUS_MODELS", {"omaker_pure.pt": hashlib.sha256(b"v1").hexdigest()})
+    logs = []
+    removed = dl.remove_previous_models(tmp_path, logs.append)
+    assert sorted(p.name for p in removed) == ["omaker_pure.calibration.json", "omaker_pure.pt"]
+    assert list(tmp_path.iterdir()) == [] and "previous published model" in logs[0]
+
+
+def test_a_model_trained_by_the_user_with_the_old_name_is_kept(tmp_path, monkeypatch):
+    mine = tmp_path / "omaker_pure.pt"
+    mine.write_bytes(b"treinado aqui")
+    monkeypatch.setattr(dl, "PREVIOUS_MODELS", {"omaker_pure.pt": hashlib.sha256(b"v1").hexdigest()})
+    assert dl.remove_previous_models(tmp_path, lambda _m: None) == []
+    assert mine.read_bytes() == b"treinado aqui"
+
+
+def test_the_previous_model_is_removed_only_after_the_new_one_is_downloaded(tmp_path, monkeypatch):
+    monkeypatch.delenv("OMAKER_NO_DOWNLOAD", raising=False)
+    order = []
+
+    def fake_download(url, dest, sha256, progress=None, session=None):
+        order.append(dest.name)
+        dest.write_bytes(b"ok")
+
+    monkeypatch.setattr(dl, "download_file", fake_download)
+    monkeypatch.setattr(dl, "remove_previous_models", lambda folder, log: order.append(("limpa", folder)))
+    dl.ensure_pure_checkpoint(tmp_path / "omaker_pure_v2.pt", lambda _m: None)
+    assert order[:2] == ["omaker_pure_v2.pt", ("limpa", tmp_path)]
+
+
+def test_a_failed_download_keeps_the_previous_model(tmp_path, monkeypatch):
+    monkeypatch.delenv("OMAKER_NO_DOWNLOAD", raising=False)
+    old = tmp_path / "omaker_pure.pt"
+    old.write_bytes(b"v1")
+    monkeypatch.setattr(dl, "PREVIOUS_MODELS", {"omaker_pure.pt": hashlib.sha256(b"v1").hexdigest()})
+
+    def failing(*_a, **_k):
+        raise ConnectionError("sem internet")
+
+    monkeypatch.setattr(dl, "download_file", failing)
+    assert dl.ensure_pure_checkpoint(tmp_path / "omaker_pure_v2.pt", lambda _m: None) is False
+    assert old.exists()
+
+
+def test_previous_model_hashes_are_filled_in_and_differ_from_the_current():
+    import re
+    for sha in dl.PREVIOUS_MODELS.values():
+        assert re.fullmatch(r"[0-9a-f]{64}", sha) and sha != dl.PURE_MODEL["sha256"]

@@ -166,15 +166,21 @@ Fonte: `omaker/config.py` (`llm_prompt`) ; Verificado por: `tests/test_config.py
 
 ### Requisito: NER escolhido por variável (CFG-13)
 
-O sistema DEVE ler `OMAKER_NER_MODEL` quando o NER é criado, aceitando `d4data` (ou vazio, o padrão: `d4data/biomedical-ner-all`) e `bc5cdr` (`judithrosell/BC5CDR_PubMedBERT_NER`, cada um na sua revisão fixa), e DEVE recusar qualquer outro valor com uma mensagem que diga os valores válidos.
+O sistema DEVE ler `OMAKER_NER_MODEL` quando o NER é criado, aceitando `bc5cdr` (ou vazio, o padrão: `judithrosell/BC5CDR_PubMedBERT_NER`) e `d4data` (`d4data/biomedical-ner-all`), cada um na sua revisão fixa,, e DEVE recusar qualquer outro valor com uma mensagem que diga os valores válidos.
 
-Fonte: `omaker/config.py`, `omaker/nlp/ner.py`, `omaker/domain/labels.py` ; Verificado por: `tests/test_config.py::test_ner_model_defaults_to_d4data`, `tests/test_config.py::test_invalid_ner_model_raises_with_the_valid_values`, `tests/test_ner_model.py::test_default_ner_is_d4data_with_its_pinned_revision`, `tests/test_ner_model.py::test_bc5cdr_uses_its_name_and_pinned_revision`, `tests/test_ner_model.py::test_ner_model_is_read_when_the_ner_is_created`, `tests/test_ner_model.py::test_invalid_ner_model_raises_when_the_ner_is_created`
+Fonte: `omaker/config.py`, `omaker/nlp/ner.py`, `omaker/domain/labels.py` ; Verificado por: `tests/test_config.py::test_ner_model_defaults_to_bc5cdr`, `tests/test_config.py::test_invalid_ner_model_raises_with_the_valid_values`, `tests/test_ner_model.py::test_default_ner_is_bc5cdr_with_its_pinned_revision`, `tests/test_ner_model.py::test_d4data_is_still_available_with_its_pinned_revision`, `tests/test_ner_model.py::test_bc5cdr_uses_its_name_and_pinned_revision`, `tests/test_ner_model.py::test_ner_model_is_read_when_the_ner_is_created`, `tests/test_ner_model.py::test_invalid_ner_model_raises_when_the_ner_is_created`
 
-#### Cenário: testar o NER do BC5CDR
+#### Cenário: sem a variável
 
-- **DADO** `OMAKER_NER_MODEL=bc5cdr`
+- **DADO** `OMAKER_NER_MODEL` vazio
 - **QUANDO** o pipeline detecta as entidades
 - **ENTÃO** usa o `judithrosell/BC5CDR_PubMedBERT_NER` na revisão fixada
+
+#### Cenário: voltar ao NER anterior
+
+- **DADO** `OMAKER_NER_MODEL=d4data`
+- **QUANDO** o pipeline detecta as entidades
+- **ENTÃO** usa o `d4data/biomedical-ner-all` na revisão fixada
 
 #### Cenário: sem a variável
 

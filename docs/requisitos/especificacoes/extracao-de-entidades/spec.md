@@ -27,7 +27,7 @@ Fonte: `omaker/pipeline/engine.py`, `omaker/config.py` ; Verificado por: `tests/
 
 ### Requisito: NER biomédico por frase (ENT-02)
 
-O sistema DEVE rodar o NER `d4data/biomedical-ner-all` frase a frase, com agregação dos subtokens, e DEVE converter as posições de cada menção para posições no texto completo.
+O sistema DEVE rodar o NER escolhido (padrão `judithrosell/BC5CDR_PubMedBERT_NER`, CFG-13) frase a frase, com agregação dos subtokens, e DEVE converter as posições de cada menção para posições no texto completo.
 
 Fonte: `omaker/nlp/ner.py`, `omaker/domain/labels.py` ; Verificado por: `tests/test_ner_model.py::test_ner_uses_the_biomedical_model_with_subtoken_aggregation`, `tests/test_ner_model.py::test_ner_runs_sentence_by_sentence_and_offsets_count_from_the_start_of_the_text`
 

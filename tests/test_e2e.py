@@ -341,4 +341,7 @@ def test_resume_of_a_run_recorded_before_ner_model_existed_assumes_d4data(monkey
     for key in ("ner_model", "exclude_pmids_sha256"):
         del saved["metadata"][key]
     path.write_text(json.dumps(saved), encoding="utf-8")
+    with pytest.raises(ValueError, match="ner_model"):   # o padrão agora é o bc5cdr, não o d4data presumido
+        e2e.main(["--systems", "ner+llm", "--resume", str(run)])
+    monkeypatch.setenv("OMAKER_NER_MODEL", "d4data")
     assert e2e.main(["--systems", "ner+llm", "--resume", str(run)]) == run

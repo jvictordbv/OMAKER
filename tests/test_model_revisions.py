@@ -29,6 +29,7 @@ def test_ner_pipeline_gets_pinned_revision(monkeypatch):
     seen = {}
     # by name: importing sentence_transformers replaces sys.modules["transformers"] with a new lazy module
     monkeypatch.setattr("transformers.pipeline", lambda *a, **k: seen.update(k) or object())
+    monkeypatch.setenv("OMAKER_NER_MODEL", "d4data")
     BiomedicalNER(device=-1)
     assert seen["model"] == NER_MODEL_NAME and seen["revision"] == NER_MODEL_REVISION
 

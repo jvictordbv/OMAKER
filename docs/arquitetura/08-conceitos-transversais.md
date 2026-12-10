@@ -158,7 +158,7 @@ flowchart LR
 
 ## 8.7 Idioma
 
-O pipeline é só em inglês: o NER `d4data/biomedical-ner-all`, o SpanBERT, os dados do BioRED e os prompts do LLM ([registro 0001](../decisoes/0001-pipeline-em-ingles.md)). A interface é em português.
+O pipeline é só em inglês: o NER do BC5CDR, o BiomedBERT, os dados do BioRED e os prompts do LLM ([registro 0001](../decisoes/0001-pipeline-em-ingles.md)). A interface é em português.
 
 - O campo de texto do Gerador pede "um texto em inglês" (`omaker/ui/pages/generator.py`; `tests/test_ui_generation.py::test_pages_say_the_text_must_be_in_english`).
 - Antes de gerar ou atualizar, `looks_non_english` (`omaker/domain/text.py`) conta palavras muito comuns em português e espanhol. Com 12 palavras ou mais e ao menos 8% delas na lista, a página pergunta se deve processar mesmo assim (`_confirmar_idioma` em `omaker/ui/pages/runner.py`). Textos curtos nunca são marcados.

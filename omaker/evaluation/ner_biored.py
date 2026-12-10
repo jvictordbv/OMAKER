@@ -1,6 +1,6 @@
 """Mede um NER contra as menções de químicos e doenças anotadas no teste do BioRED.
 
-    uv run python -m omaker.evaluation.ner_biored                  # NER do OMAKER (OMAKER_NER_MODEL, padrão d4data)
+    uv run python -m omaker.evaluation.ner_biored                  # NER do OMAKER (OMAKER_NER_MODEL, padrão bc5cdr)
     uv run python -m omaker.evaluation.ner_biored --ner bc5cdr     # NER do OMAKER com o BC5CDR e a tipagem de sintomas
     uv run python -m omaker.evaluation.ner_biored --model judithrosell/BC5CDR_PubMedBERT_NER   # modelo cru
 
@@ -116,7 +116,7 @@ def main(argv=None) -> dict:
     which.add_argument("--model", default=None, help="NER do Hugging Face com rótulos Chemical/Disease "
                                                      "(padrão: o NER do OMAKER)")
     which.add_argument("--ner", choices=NER_MODELS, default=None,
-                       help="NER do OMAKER a medir (padrão: OMAKER_NER_MODEL, ou d4data)")
+                       help="NER do OMAKER a medir (padrão: OMAKER_NER_MODEL, ou bc5cdr)")
     ap.add_argument("--device", type=int, default=-1, help="-1 para CPU, 0 para a primeira GPU")
     ap.add_argument("--exclude-pmids", metavar="ARQUIVO", default=None,
                     help="tira os resumos com esses PMIDs (um por linha), por exemplo os vistos no treino do NER")

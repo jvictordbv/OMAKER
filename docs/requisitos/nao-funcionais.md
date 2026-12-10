@@ -38,7 +38,7 @@ Qualidades que valem para o sistema inteiro. Cada requisito tem um critério ver
 
 O sistema NÃO DEVE enviar o texto do usuário a nenhum serviço fora da máquina, exceto ao Ollama no endereço de `OLLAMA_HOST` (por padrão, `localhost`). As únicas outras conexões de rede DEVEM ser downloads de modelos e dados (Hugging Face, Release do GitHub, NCBI), que não levam o texto.
 
-Critério: as chamadas HTTP do código estão só em `omaker/llm/client.py` (Ollama), `omaker/relations/download.py` (Release `pure-biored-v1`) e `omaker/relations/biored.py` (BioRED, só no comando de treino); os modelos do Hugging Face são baixados pelas bibliotecas `transformers` e `sentence-transformers` na primeira execução.
+Critério: as chamadas HTTP do código estão só em `omaker/llm/client.py` (Ollama), `omaker/relations/download.py` (Release `pure-biored-v2`) e `omaker/relations/biored.py` (BioRED, só no comando de treino); os modelos do Hugging Face são baixados pelas bibliotecas `transformers` e `sentence-transformers` na primeira execução.
 
 Fonte: `omaker/llm/client.py`, `omaker/relations/download.py`, `omaker/relations/biored.py`, `omaker/config.py` ; Verificado por: inspeção (busca por `requests` em `omaker/`); a substituição do cliente por um sem rede é verificada por `tests/test_llm_protocol.py::test_engine_runs_with_any_llm_client`, `tests/test_local_only.py::test_ollama_host_defaults_to_localhost`, `tests/test_local_only.py::test_only_the_ollama_client_and_the_downloaders_import_network_libraries`, `tests/test_local_only.py::test_generating_an_ontology_sends_the_text_only_to_the_local_ollama`
 
@@ -68,7 +68,7 @@ Fonte: `omaker/relations/release.py`, `omaker/evaluation/e2e.py` ; Verificado po
 
 #### Cenário: arquivo da Release
 
-- **DADO** o `omaker_pure.pt` da Release `pure-biored-v1`
+- **DADO** o `omaker_pure.pt` da Release `pure-biored-v2`
 - **QUANDO** o arquivo é aberto
 - **ENTÃO** ele não tem `train_texts` e tem `train_text_hashes`
 
@@ -220,7 +220,7 @@ Fonte: `omaker/ui/workers.py`, `omaker/ui/main_window.py` ; Verificado por: `tes
 
 ### Requisito: Tamanho do executável e dos modelos (RNF-15)
 
-O executável NÃO DEVE embutir os modelos. Valores medidos na Release v0.3.0: 771 MB descompactado e 296 MB no `OMAKER-windows.zip`. Os modelos são baixados na primeira execução: SpanBERT (cerca de 410 MB), NER (cerca de 250 MB), classificador PURE publicado (438 MB) e Sentence-BERT.
+O executável NÃO DEVE embutir os modelos. Valores medidos na Release v0.3.0: 771 MB descompactado e 296 MB no `OMAKER-windows.zip`. Os modelos são baixados na primeira execução: configuração e tokenizador do BiomedBERT (poucos MB), NER do BC5CDR (cerca de 440 MB), classificador PURE publicado (443 MB) e Sentence-BERT.
 
 Critério: o passo "Tamanho" do fluxo do executável informa o tamanho da pasta montada; o `.zip` não contém `omaker_pure.pt`.
 
