@@ -38,6 +38,10 @@ As duas continuam disponíveis pela variável, para comparação.
 - Desde a versão 0.3.0, o checkpoint do PURE é baixado na primeira execução ([0008](0008-executavel-leve-com-download.md)). Com o padrão `both`, a configuração de fábrica corresponde ao sistema `both+pure`, o de menor F1 nessa avaliação. O padrão merece ser revisto junto com a troca do NER ([0014](0014-troca-do-ner-bc5cdr.md)).
 - A verificação no texto impede invenção, mas não impede termos genéricos ("symptoms", "patients"), que geram pares errados.
 
+## Andamento
+
+- 2026-12-10: a regra de sobreposição mudou. O NER tem prioridade e o LLM só acrescenta menções onde o NER não marcou nada. Com o trecho mais longo vencendo, o LLM trocava menções do NER por frases maiores ("perinatal onset of arrhythmias" no lugar de "arrhythmias"), que não batem com a anotação, e o sistema `both+pure` perdia acertos que o `pure` fazia. No teste do BioRED (100 resumos), com o NER BC5CDR, o PURE com BiomedBERT e as mesmas entidades do LLM para as duas regras: F1 0,21 (IC 95% 0,15 a 0,26; 97 acertos) com a regra antiga e 0,28 (0,21 a 0,35; 122 acertos) com a nova. O sistema `pure`, só com o NER, segue em 0,52: as menções que só o LLM acha ainda somam cerca de 400 falsos positivos. O padrão `both` não mudou.
+
 ## Referências
 
 - `omaker/config.py` (`entity_source`), `omaker/llm/entities.py` (`extract_entities_llm`, `merge_entities`), `omaker/pipeline/engine.py` (`HybridEngine.extrair`), `omaker/nlp/ner.py`.

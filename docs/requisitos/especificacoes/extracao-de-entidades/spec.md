@@ -154,15 +154,21 @@ Fonte: `omaker/pipeline/engine.py` ; Verificado por: `tests/test_engine_extracti
 
 ### Requisito: União das fontes sem sobreposição (ENT-11)
 
-O sistema DEVE dar às menções do LLM a pontuação fixa 0,75 e, ao unir as fontes, DEVE manter em cada trecho sobreposto a menção mais longa e, no empate, a de maior pontuação.
+O sistema DEVE dar às menções do LLM a pontuação fixa 0,75 e, ao unir as fontes, DEVE manter todas as menções do NER e acrescentar do LLM só as que não se sobrepõem a nenhuma delas; entre menções do LLM sobrepostas, DEVE manter a mais longa e, no empate, a de maior pontuação.
 
-Fonte: `omaker/llm/entities.py` ; Verificado por: `tests/test_hybrid_engine.py::test_llm_entities_are_verified_in_text`
+Fonte: `omaker/llm/entities.py` ; Verificado por: `tests/test_hybrid_engine.py::test_llm_entities_are_verified_in_text`, `tests/test_hybrid_engine.py::test_merge_keeps_ner_mentions_when_the_llm_proposes_a_longer_overlapping_span`, `tests/test_hybrid_engine.py::test_merge_adds_llm_mentions_where_the_ner_found_nothing`
 
 #### Cenário: menções sobrepostas
 
 - **DADO** as menções do NER e as do LLM para o mesmo texto
 - **QUANDO** as duas listas são unidas
 - **ENTÃO** nenhum par de menções do resultado se sobrepõe
+
+#### Cenário: o LLM propõe um trecho mais longo que o do NER
+
+- **DADO** o NER marcou "arrhythmias" e o LLM propôs "perinatal onset of arrhythmias"
+- **QUANDO** as duas listas são unidas
+- **ENTÃO** fica "arrhythmias", do NER
 
 ### Requisito: Entidades únicas (ENT-12)
 

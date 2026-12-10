@@ -173,7 +173,7 @@ flowchart LR
 |---|---|
 | `OllamaClient` | Confere o nome exato do modelo (`check`), pede JSON pelo esquema, tenta de novo com o erro de análise como retorno (duas novas tentativas), remove blocos de raciocínio e cercas de código, e falha na hora se a resposta bater no teto de tokens. |
 | `extract_entities_llm` | Pede entidades por blocos de frases inteiras e localiza cada proposta no texto; o que não é achado é descartado. Pontuação fixa de 0,75. |
-| `merge_entities` | União das listas do NER e do LLM; na sobreposição vence o trecho mais longo, depois a maior pontuação. |
+| `merge_entities` | União das listas do NER e do LLM; na sobreposição vence a menção do NER; entre menções do LLM, a mais longa, depois a maior pontuação. |
 | `classify_pairs` | Classifica pares pelo LLM, 15 por pedido, quando não há checkpoint. As relações voltam sem confiança. |
 | `ask_taxonomy`, `validate_taxonomy` | Pede subclasses, tipo de cada indivíduo e grupos disjuntos; a validação descarta o que for incoerente ([seção 8](08-conceitos-transversais.md)). |
 

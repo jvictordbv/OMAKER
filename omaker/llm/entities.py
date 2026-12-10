@@ -76,10 +76,17 @@ def extract_entities_llm(client, text: str, temperature: float = 0.0, max_chars:
 
 
 def merge_entities(*groups) -> list[Entity]:
-    """Union of several entity lists. On overlap the longer span wins, then the higher score."""
-    pool = sorted((e for g in groups for e in g), key=lambda e: (-(e.end - e.start), -e.score))
+    """Union of several entity lists, in priority order: a mention never displaces one from an earlier list.
+
+    The engine passes the NER first: its spans follow the corpus annotation, while the LLM tends to propose longer
+    phrases ("perinatal onset of arrhythmias" for "arrhythmias") that would drop correct pairs. Within one list,
+    on overlap the longer span wins, then the higher score.
+    """
     kept: list[Entity] = []
-    for e in pool:
-        if all(e.end <= k.start or e.start >= k.end for k in kept):
-            kept.append(e)
+    for group in groups:
+        added: list[Entity] = []
+        for e in sorted(group, key=lambda e: (-(e.end - e.start), -e.score)):
+            if all(e.end <= k.start or e.start >= k.end for k in kept + added):
+                added.append(e)
+        kept += added
     return sorted(kept, key=lambda e: e.start)
