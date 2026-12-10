@@ -22,6 +22,8 @@ Classificador de relações publicado na Release `pure-biored-v2` e baixado no p
 | Validação (453 pares) | 0,796 (0,759 a 0,827) | |
 | Teste (385 pares) | 0,851 (0,815 a 0,884) | 0,861 / 0,831 |
 
+Variação entre sementes (5 treinos com a mesma configuração, sementes 1, 2, 3, 4 e 42): micro-F1 no teste 0,831 ± 0,035 (0,771 a 0,859), contra 0,729 ± 0,016 (0,710 a 0,745) do SpanBERT. O modelo publicado é o da semente 42. A variação vem sobretudo de `treats` e da época escolhida pela validação.
+
 **Ponta a ponta** (sistema `pure`, NER do BC5CDR, teste do BioRED, F1 estrito de triplas, IC 95% por bootstrap de documentos):
 
 | Resumos | F1 |
