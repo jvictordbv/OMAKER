@@ -2,7 +2,7 @@
 
 ## Propósito
 
-Decidir, para cada par de entidades da mesma frase, se o texto afirma uma relação `treats`, `causes` ou `prevents`. O classificador principal é o PURE (SpanBERT com marcadores tipados), com confiança calibrada; sem ele, o LLM classifica. As triplas que contrariam o domínio da relação são descartadas. As escolhas estão nos registros de decisão [0004](../../../decisoes/0004-classificador-pure-marcadores-tipados.md) e [0007](../../../decisoes/0007-calibracao-por-temperatura.md).
+Decidir, para cada par de entidades da mesma frase, se o texto afirma uma relação `treats`, `causes` ou `prevents`. O classificador principal é o PURE (encoder BiomedBERT com marcadores tipados, no modelo publicado), com confiança calibrada; sem ele, o LLM classifica. As triplas que contrariam o domínio da relação são descartadas. As escolhas estão nos registros de decisão [0004](../../../decisoes/0004-classificador-pure-marcadores-tipados.md) e [0007](../../../decisoes/0007-calibracao-por-temperatura.md).
 
 ## Requisitos
 

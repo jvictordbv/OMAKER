@@ -135,7 +135,7 @@ flowchart LR
   pairs["pairs.py<br/>generate_pairs"]
   syn["synonyms.py<br/>SynonymDetector"]
   domain["domain"]
-  hfner[("d4data/biomedical-ner-all")]
+  hfner[("judithrosell/BC5CDR_PubMedBERT_NER")]
   sbert[("paraphrase-multilingual-MiniLM-L12-v2")]
   ner --> domain
   pairs --> domain
@@ -190,7 +190,7 @@ flowchart LR
   rel["release.py<br/>export"]
   dl["download.py<br/>download_file, ensure_pure_checkpoint"]
   metrics["evaluation.metrics"]
-  spanbert[("SpanBERT/spanbert-base-cased")]
+  spanbert[("BiomedBERT (PubMedBERT)")]
   gh["GitHub Releases"]
   train --> model
   train --> cfg
@@ -210,7 +210,7 @@ flowchart LR
 
 | Componente | Responsabilidade |
 |---|---|
-| `RelationExtractorPURE` | Insere os marcadores tipados, codifica com o SpanBERT, concatena o estado do marcador de abertura do sujeito com o do objeto e classifica com uma cabeça de duas camadas. `predict` aplica a temperatura; `load` confere os rótulos e lê o sidecar de calibração. Um par cujo marcador foi truncado vira `no_relation` com confiança 0. |
+| `RelationExtractorPURE` | Insere os marcadores tipados, codifica com o encoder do checkpoint (BiomedBERT no publicado), concatena o estado do marcador de abertura do sujeito com o do objeto e classifica com uma cabeça de duas camadas. `predict` aplica a temperatura; `load` confere os rótulos e lê o sidecar de calibração. Um par cujo marcador foi truncado vira `no_relation` com confiança 0. |
 | `TrainConfig`, `run_training`, `resume_training` | Treino reproduzível por TOML; artefatos em `runs/<data>-<nome>/`; escolha da época pela validação; teste uma vez; `--install` copia o checkpoint para o caminho da interface. |
 | `data.py` | Exemplos, divisão agrupada por frase e estratificada, gravação e leitura da divisão, hash das frases. |
 | `biored.py` | Converte o BioRED para o esquema do OMAKER e baixa o zip de forma retomável. |

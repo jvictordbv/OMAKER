@@ -12,12 +12,17 @@ import hashlib
 import os
 from pathlib import Path
 
-RELEASE = "https://github.com/jvictordbv/OMAKER/releases/download/pure-biored-v1"
+RELEASE = "https://github.com/jvictordbv/OMAKER/releases/download/pure-biored-v2"
 PURE_MODEL = {
     "url": f"{RELEASE}/omaker_pure.pt",
-    "sha256": "28d480da0038bfde17bb8037a463d1f9a90087f7fa1f835cf347c2b851504aa9",
+    "sha256": "ee1cc1a1d885b5404a7d2413e8ab9a6ee3cee8644a173be0f91d7a918999fbe1",
     "calibration_url": f"{RELEASE}/omaker_pure.calibration.json",
-    "calibration_sha256": "b1d8a41bb24837db6e0f5d7497da62598a3fab1299807ae29ca6a9857de783a7",
+    "calibration_sha256": "522bcaed5a28bdc55e649502b5d0be614672ec8553e6be466e77fb7cc278cbc4",
+}
+# Modelos publicados antes (nome local -> sha256). Depois de baixar o atual, um arquivo desses na mesma pasta é
+# apagado, com a calibração dele, só se o sha256 conferir: um checkpoint treinado pelo usuário nunca é apagado.
+PREVIOUS_MODELS = {
+    "omaker_pure.pt": "28d480da0038bfde17bb8037a463d1f9a90087f7fa1f835cf347c2b851504aa9",   # pure-biored-v1
 }
 CHUNK = 1 << 20
 
@@ -70,6 +75,21 @@ def calibration_path(dest: Path) -> Path:
     return dest.with_name(dest.stem + ".calibration.json")
 
 
+def remove_previous_models(folder: Path, log) -> list[Path]:
+    """Apaga, em folder, os checkpoints publicados antes (sha256 conferido) e as calibrações deles."""
+    removed = []
+    for name, sha256 in PREVIOUS_MODELS.items():
+        old = folder / name
+        if not old.is_file() or _sha256(old) != sha256:
+            continue
+        for path in (old, calibration_path(old)):
+            if path.is_file():
+                path.unlink()
+                removed.append(path)
+        log(f"> [PURE] Removed the previous published model {old}.")
+    return removed
+
+
 def ensure_pure_checkpoint(dest, log) -> bool:
     """Garante o checkpoint em dest, baixando-o se faltar. Devolve False (e registra o motivo) se não conseguir.
 
@@ -96,6 +116,7 @@ def ensure_pure_checkpoint(dest, log) -> bool:
                 f"the download resumes next time.")
             return False
         log("> [PURE] Model downloaded.")
+        remove_previous_models(dest.parent, log)
     calibration = calibration_path(dest)
     if not calibration.exists() and not _download_disabled() and _sha256(dest) == PURE_MODEL["sha256"]:
         try:

@@ -133,7 +133,7 @@ sequenceDiagram
   end
   alt checkpoint existe
     E->>P: load(checkpoint)
-    P->>HF: from_pretrained do SpanBERT, baixado na primeira vez
+    P->>HF: from_pretrained do encoder (BiomedBERT), baixado na primeira vez
     P->>P: load_state_dict, read_calibration do sidecar
     P-->>E: modelo com temperatura e limite calibrados
   else download falhou ou desligado

@@ -51,8 +51,8 @@ def test_hf_labels_map_to_gold_types(label, expected):
 
 
 @pytest.mark.parametrize("argv, model, label", [
-    ([], None, "d4data/biomedical-ner-all (OMAKER)"),
-    (["--ner", "bc5cdr"], "bc5cdr", "judithrosell/BC5CDR_PubMedBERT_NER (OMAKER)"),
+    ([], None, "judithrosell/BC5CDR_PubMedBERT_NER (OMAKER)"),
+    (["--ner", "d4data"], "d4data", "d4data/biomedical-ner-all (OMAKER)"),
 ])
 def test_ner_option_measures_the_omaker_pipeline_with_the_chosen_model(tmp_path, monkeypatch, capsys,
                                                                         argv, model, label):

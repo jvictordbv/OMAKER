@@ -37,7 +37,7 @@ def test_bad_entity_source_does_not_break_checkpoint_or_client(monkeypatch):
 
     monkeypatch.setenv("OMAKER_ENTITIES", "nerr")
     monkeypatch.delenv("OMAKER_CHECKPOINT", raising=False)
-    assert paths.default_checkpoint_path() == paths.project_root() / "omaker_pure.pt"
+    assert paths.default_checkpoint_path() == paths.project_root() / "omaker_pure_v2.pt"
     assert OllamaClient("qwen3:8b", None).host.startswith("http")
 
 
@@ -66,17 +66,17 @@ def test_llm_prompt_defaults_to_handwritten():
     assert llm_prompt({"OMAKER_LLM_PROMPT": " Optimized "}) == "optimized"
 
 
-def test_ner_model_defaults_to_d4data():
+def test_ner_model_defaults_to_bc5cdr():
     from omaker.config import ner_model
 
-    assert ner_model({}) == ner_model({"OMAKER_NER_MODEL": "  "}) == "d4data"
-    assert ner_model({"OMAKER_NER_MODEL": " BC5CDR "}) == "bc5cdr"
+    assert ner_model({}) == ner_model({"OMAKER_NER_MODEL": "  "}) == "bc5cdr"
+    assert ner_model({"OMAKER_NER_MODEL": " D4DATA "}) == "d4data"
 
 
 def test_invalid_ner_model_raises_with_the_valid_values():
     from omaker.config import ner_model
 
-    with pytest.raises(ValueError, match="OMAKER_NER_MODEL.*d4data ou bc5cdr"):
+    with pytest.raises(ValueError, match="OMAKER_NER_MODEL.*bc5cdr ou d4data"):
         ner_model({"OMAKER_NER_MODEL": "bc5"})
 
 

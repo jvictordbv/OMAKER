@@ -24,7 +24,7 @@ O OMAKER é um aplicativo de desktop que transforma um texto biomédico em ingl�
 
 1. reconhece as entidades (fármacos, sintomas, doenças) com um NER biomédico e com um LLM local, e só aceita do LLM o que está escrito no texto;
 2. forma pares de entidades na mesma frase;
-3. classifica a relação de cada par (`treats`, `causes`, `prevents`) com um classificador treinado (PURE, SpanBERT com marcadores tipados), ou com o LLM quando não há classificador;
+3. classifica a relação de cada par (`treats`, `causes`, `prevents`) com um classificador treinado (PURE, BiomedBERT com marcadores tipados), ou com o LLM quando não há classificador;
 4. pede ao LLM uma taxonomia (subclasses, tipagem das instâncias, disjunções) e valida a resposta;
 5. monta a ontologia com o owlready2 e confere a consistência com o raciocinador HermiT;
 6. abre o resultado no Protégé.
@@ -84,7 +84,7 @@ O OMAKER também atualiza ontologias existentes, alinhando as entidades à hiera
 |---|---|---|---|
 | Ollama, com o modelo configurado (padrão `qwen3:8b`) | Entidades, taxonomia e, sem classificador, relações | Em toda geração e atualização: o motor confere o Ollama e o modelo antes de começar | A operação para com uma mensagem que diz como instalar o modelo ([LLM-02](especificacoes/integracao-com-llm/spec.md)) |
 | Java 11 ou mais novo | Raciocinador HermiT | Ao final de cada geração ou atualização | A ontologia é salva e marcada como "gerada sem validação" ([ONT-12](especificacoes/geracao-de-ontologia/spec.md)) |
-| Internet na primeira execução | Modelos do Hugging Face (SpanBERT, cerca de 410 MB; NER, cerca de 250 MB; Sentence-BERT) e o classificador publicado na Release `pure-biored-v1` (438 MB) | Na primeira vez que cada modelo é usado | Sem o classificador, as relações são classificadas pelo LLM ([REL-07](especificacoes/extracao-de-relacoes/spec.md)); sem os modelos do Hugging Face em cache, o NER e o Sentence-BERT não carregam |
+| Internet na primeira execução | Modelos do Hugging Face (configuração e tokenizador do BiomedBERT, poucos MB; NER, cerca de 440 MB; Sentence-BERT) e o classificador publicado na Release `pure-biored-v2` (443 MB) | Na primeira vez que cada modelo é usado | Sem o classificador, as relações são classificadas pelo LLM ([REL-07](especificacoes/extracao-de-relacoes/spec.md)); sem os modelos do Hugging Face em cache, o NER e o Sentence-BERT não carregam |
 | Protégé (opcional) | Abrir a ontologia gerada; o JRE que vem com ele serve ao HermiT | Ao clicar em "Abrir no Protégé" | O botão mostra um aviso ([INT-11](especificacoes/interface/spec.md)) |
 | BioRED (servidor do NCBI) | Treino do classificador e gabarito de avaliação | Só nos comandos de treino e avaliação | O comando diz como baixar ([MOD-14](especificacoes/modelo-de-relacoes/spec.md)) |
 | uv e Python 3.12 | Rodar a partir do código-fonte | Fora do executável | Não se aplica ao executável |

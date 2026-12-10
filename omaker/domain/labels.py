@@ -24,7 +24,7 @@ ENCODER_REVISIONS = {MODEL_NAME: MODEL_REVISION, BIOMED_MODEL_NAME: BIOMED_MODEL
 # Biomedical NER used to find entities in raw text.
 NER_MODEL_NAME = "d4data/biomedical-ner-all"
 NER_MODEL_REVISION = "015a4050c9ac99722e61c547aa9b4282bcbedc7f"
-# Alternative NER trained on BC5CDR (chemicals and diseases only), chosen with OMAKER_NER_MODEL=bc5cdr.
+# NER trained on BC5CDR (chemicals and diseases only): the default since decision 0014 (OMAKER_NER_MODEL=bc5cdr).
 BC5CDR_NER_MODEL_NAME = "judithrosell/BC5CDR_PubMedBERT_NER"
 BC5CDR_NER_MODEL_REVISION = "50659916e648f1bff80db87000ff646d2b85f22c"
 
@@ -52,7 +52,8 @@ ALLOWED_TYPE_PAIRS = {
 # Minimum confidence to keep a predicted triple.
 DEFAULT_CONFIDENCE_THRESHOLD = 0.70
 
-DEFAULT_CHECKPOINT = "omaker_pure.pt"
+# O nome muda a cada modelo publicado: um checkpoint antigo já baixado não é confundido com o novo.
+DEFAULT_CHECKPOINT = "omaker_pure_v2.pt"
 
 
 def marker_tokens():

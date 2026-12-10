@@ -61,6 +61,8 @@ No classificador, os intervalos não se sobrepõem: o ganho é maior que o ruíd
 
 - 2026-12-09: BioLinkBERT-base (`michiyasunaga/BioLinkBERT-base`, revisão fixa, `configs/pure_biored_biolinkbert.toml`), mesmos dados e hiperparâmetros. Validação 0,785 (IC 0,744 a 0,821) e teste 0,843 (IC 0,808 a 0,878), contra 0,796 e 0,851 do BiomedBERT; `causes` / `treats` no teste 0,869 / 0,788. Empate dentro do ruído, com `treats` pior: o BiomedBERT continua a proposta (`runs/20261209-030423-pure-biored-biolinkbert`).
 
+- 2026-12-10: implementação pronta, junto com o registro 0014, à espera do OK do João Victor: o NER do BC5CDR como padrão (`OMAKER_NER_MODEL`, `omaker/config.py`) e o checkpoint `pure-biored-v2`, com o BiomedBERT (`omaker/relations/download.py`). O status passa a Aceita com o OK dele.
+
 ## Referências
 
 - `omaker/domain/labels.py` (`BIOMED_MODEL_NAME`, `ENCODER_REVISIONS`), `omaker/relations/model.py`, `configs/pure_biored_biomedbert.toml`.

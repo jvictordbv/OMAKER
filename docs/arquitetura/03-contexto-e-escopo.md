@@ -10,7 +10,7 @@ flowchart LR
   dev["Desenvolvedor<br/>treino e avaliacao"]
   omaker["OMAKER<br/>aplicativo de desktop e ferramentas de linha de comando"]
   ollama["Ollama<br/>LLM local, qwen3"]
-  hf["Hugging Face Hub<br/>NER, SpanBERT, Sentence-BERT"]
+  hf["Hugging Face Hub<br/>NER, BiomedBERT, Sentence-BERT"]
   gh["GitHub Releases<br/>checkpoint do PURE e OMAKER-windows.zip"]
   java["Java e HermiT<br/>raciocinador OWL"]
   protege["Protege<br/>editor de ontologias"]
@@ -39,8 +39,8 @@ O usuário fala com o OMAKER só pela interface gráfica. O desenvolvedor usa ta
 | Usuário (interface) | Entrada | Texto em inglês, nome do arquivo, `.owl` existente, termos para sinônimos, preferências | Widgets PySide6; diálogos de arquivo | `omaker/ui/pages/*.py` |
 | Usuário (interface) | Saída | Log de cada etapa, mensagem final com o estado do raciocinador, caminho do arquivo | Sinais Qt para `QTextEdit` e `QMessageBox` | `omaker/ui/pages/runner.py`, `omaker/ui/messages.py` |
 | Ollama | Ida e volta | Lista de modelos instalados; pedidos de entidades, relações e taxonomia com o esquema JSON da resposta | HTTP local: `GET /api/tags`, `POST /api/chat` com `stream: false`, `think: false`, `format` (esquema JSON), `temperature`, `num_ctx`, `num_predict` e `seed` opcional | `omaker/llm/client.py` |
-| Hugging Face Hub | Entrada | Pesos e tokenizadores do NER (`d4data/biomedical-ner-all`), do SpanBERT (`SpanBERT/spanbert-base-cased`) e do Sentence-BERT (`paraphrase-multilingual-MiniLM-L12-v2`) | HTTPS, pelas bibliotecas `transformers` e `sentence-transformers` (`from_pretrained`), com o cache padrão delas | `omaker/nlp/ner.py`, `omaker/relations/model.py`, `omaker/nlp/synonyms.py` |
-| GitHub Releases (modelo) | Entrada | `omaker_pure.pt` e `omaker_pure.calibration.json` da Release `pure-biored-v1` | HTTPS com cabeçalho `Range` para continuar um `.part`; sha256 conferido antes de renomear | `omaker/relations/download.py` |
+| Hugging Face Hub | Entrada | Pesos e tokenizadores do NER (`judithrosell/BC5CDR_PubMedBERT_NER`; opcional `d4data/biomedical-ner-all`), do encoder do PURE (`microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext`) e do Sentence-BERT (`paraphrase-multilingual-MiniLM-L12-v2`) | HTTPS, pelas bibliotecas `transformers` e `sentence-transformers` (`from_pretrained`), com o cache padrão delas | `omaker/nlp/ner.py`, `omaker/relations/model.py`, `omaker/nlp/synonyms.py` |
+| GitHub Releases (modelo) | Entrada | `omaker_pure.pt` e `omaker_pure.calibration.json` da Release `pure-biored-v2` | HTTPS com cabeçalho `Range` para continuar um `.part`; sha256 conferido antes de renomear | `omaker/relations/download.py` |
 | GitHub Releases (programa) | Saída do CI | `OMAKER-windows.zip` anexado à Release de uma tag `v*` | `gh release upload` no job `release` | `.github/workflows/exe.yml` |
 | Java e HermiT | Ida e volta | A ontologia montada; volta consistente, inconsistente ou erro, com as inferências materializadas | owlready2 `sync_reasoner_hermit`, que chama o `java` como processo; o executável é escolhido por `find_java` | `omaker/ontology/builder.py`, `omaker/ontology/java.py` |
 | Protégé | Saída | Caminho do `.owl` gerado | `subprocess.Popen([Protege.exe, caminho])`, sem shell | `omaker/ontology/protege.py` |

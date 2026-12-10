@@ -10,7 +10,7 @@ Liga cada requisito ao código que o implementa e aos testes que o verificam. Os
 - [Atualização de ontologia](#atualização-de-ontologia) (10 requisitos)
 - [Sinônimos](#sinônimos) (9 requisitos)
 - [Integração com LLM](#integração-com-llm) (10 requisitos)
-- [Modelo de relações](#modelo-de-relações) (32 requisitos)
+- [Modelo de relações](#modelo-de-relações) (33 requisitos)
 - [Avaliação](#avaliação) (27 requisitos)
 - [Interface](#interface) (12 requisitos)
 - [Distribuição](#distribuição) (9 requisitos)
@@ -19,7 +19,7 @@ Liga cada requisito ao código que o implementa e aos testes que o verificam. Os
 - [Requisitos sem teste automatizado](#requisitos-sem-teste-automatizado)
 - [Requisitos com cobertura parcial](#requisitos-com-cobertura-parcial)
 
-Total: 189 requisitos (164 funcionais e 25 não funcionais); 188 com pelo menos um teste automatizado.
+Total: 190 requisitos (165 funcionais e 25 não funcionais); 189 com pelo menos um teste automatizado.
 
 ## Extração de entidades
 
@@ -158,6 +158,7 @@ Total: 189 requisitos (164 funcionais e 25 não funcionais); 188 com pelo menos 
 | [MOD-30](especificacoes/modelo-de-relacoes/spec.md#requisito-bc5cdr-como-dados-extras-de-treino-mod-30) BC5CDR como dados extras de treino | `omaker/relations/bc5cdr.py`, `omaker/relations/biored.py` | `test_bc5cdr.py::test_training_examples_keep_only_cid_positives_and_drop_heldout_abstracts`<br>`test_bc5cdr.py::test_training_examples_with_negatives_add_no_relation_pairs`<br>`test_bc5cdr.py::test_training_examples_say_how_to_download`<br>`test_bc5cdr.py::test_download_checks_sha256_and_extracts_only_the_three_files`<br>`test_bc5cdr.py::test_download_with_wrong_sha256_leaves_nothing` |
 | [MOD-31](especificacoes/modelo-de-relacoes/spec.md#requisito-treino-com-corpora-extras-sem-vazamento-mod-31) Treino com corpora extras sem vazamento | `omaker/relations/train.py`, `omaker/relations/config.py`, `omaker/relations/biored.py` | `test_bc5cdr.py::test_training_with_bc5cdr_adds_examples_without_heldout_abstracts`<br>`test_bc5cdr.py::test_unknown_extra_corpus_is_refused`<br>`test_training.py::test_config_reads_extra_corpora_as_a_tuple` |
 | [MOD-32](especificacoes/modelo-de-relacoes/spec.md#requisito-integridade-dos-corpora-mod-32) Integridade dos corpora | `omaker/corpora/integrity.py`, `.github/workflows/ci.yml` | `test_integrity.py::test_clean_file_has_no_errors_or_warnings`<br>`test_integrity.py::test_repeated_document_and_repeated_relation_are_errors`<br>`test_integrity.py::test_unreadable_file_and_non_numeric_pmid_are_errors`<br>`test_integrity.py::test_self_relation_missing_id_and_repeated_mention_are_counted_warnings`<br>`test_integrity.py::test_pmid_in_two_splits_and_missing_file_are_errors`<br>`test_integrity.py::test_leak_list_must_match_the_biored_test_abstracts_seen_by_bc5cdr`<br>`test_integrity.py::test_check_all_and_main_exit_code` |
+| [MOD-33](especificacoes/modelo-de-relacoes/spec.md#requisito-troca-do-modelo-publicado-mod-33) Troca do modelo publicado | `omaker/relations/download.py`, `omaker/domain/labels.py` | `test_download.py::test_previous_published_model_and_its_calibration_are_removed`<br>`test_download.py::test_a_model_trained_by_the_user_with_the_old_name_is_kept`<br>`test_download.py::test_the_previous_model_is_removed_only_after_the_new_one_is_downloaded`<br>`test_download.py::test_a_failed_download_keeps_the_previous_model`<br>`test_download.py::test_previous_model_hashes_are_filled_in_and_differ_from_the_current` |
 
 ## Avaliação
 
@@ -238,7 +239,7 @@ Total: 189 requisitos (164 funcionais e 25 não funcionais); 188 com pelo menos 
 | [CFG-10](especificacoes/configuracao/spec.md#requisito-restos-de-versões-antigas-cfg-10) Restos de versões antigas | `omaker/ui/pages/settings.py` | `test_ui_pages.py::test_settings_drops_old_gemini_models`<br>`test_ui_pages.py::test_settings_keeps_default_model_when_only_gemini_saved`<br>`test_ui_pages.py::test_settings_has_no_api_key_field` |
 | [CFG-11](especificacoes/configuracao/spec.md#requisito-modelo-informado-pelo-usuário-cfg-11) Modelo informado pelo usuário | `omaker/ui/pages/settings.py` | `test_ui_pages.py::test_typed_model_is_added_to_the_list_and_selected`<br>`test_ui_pages.py::test_typed_model_already_in_the_list_is_not_duplicated`<br>`test_ui_pages.py::test_typed_model_already_in_the_list_is_selected`<br>`test_ui_pages.py::test_blank_model_name_is_not_added`<br>`test_ui_pages.py::test_added_model_is_saved_with_the_list` |
 | [CFG-12](especificacoes/configuracao/spec.md#requisito-prompt-de-relações-escolhido-por-variável-cfg-12) Prompt de relações escolhido por variável | `omaker/config.py` | `test_config.py::test_llm_prompt_defaults_to_handwritten`<br>`test_config.py::test_invalid_llm_prompt_raises`<br>`test_llm_relations_prompt.py::test_env_is_read_at_call_time` |
-| [CFG-13](especificacoes/configuracao/spec.md#requisito-ner-escolhido-por-variável-cfg-13) NER escolhido por variável | `omaker/config.py`, `omaker/nlp/ner.py`, `omaker/domain/labels.py` | `test_config.py::test_ner_model_defaults_to_d4data`<br>`test_config.py::test_invalid_ner_model_raises_with_the_valid_values`<br>`test_ner_model.py::test_bc5cdr_uses_its_name_and_pinned_revision`<br>`test_ner_model.py::test_ner_model_is_read_when_the_ner_is_created` |
+| [CFG-13](especificacoes/configuracao/spec.md#requisito-ner-escolhido-por-variável-cfg-13) NER escolhido por variável | `omaker/config.py`, `omaker/nlp/ner.py`, `omaker/domain/labels.py` | `test_config.py::test_ner_model_defaults_to_bc5cdr`<br>`test_config.py::test_invalid_ner_model_raises_with_the_valid_values`<br>`test_ner_model.py::test_bc5cdr_uses_its_name_and_pinned_revision`<br>`test_ner_model.py::test_ner_model_is_read_when_the_ner_is_created` |
 
 ## Requisitos não funcionais
 

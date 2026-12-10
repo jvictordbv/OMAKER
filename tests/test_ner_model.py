@@ -13,8 +13,12 @@ def _item(sentence, word, label, score, start=None):
 
 @pytest.fixture
 def make_ner(monkeypatch):
-    """make_ner(detect) -> BiomedicalNER cujo pipeline chama detect(frase) para cada frase."""
+    """make_ner(detect) -> BiomedicalNER cujo pipeline chama detect(frase) para cada frase.
+
+    Os testes partem do d4data, cujos rótulos eles usam; quem testa o BC5CDR ou o padrão muda a variável."""
     import sys
+
+    monkeypatch.setenv("OMAKER_NER_MODEL", "d4data")
 
     from transformers import pipeline  # noqa: F401  carrega o atributo preguiçoso, que troca o módulo em sys.modules
 
@@ -139,8 +143,17 @@ def test_ner_returns_mentions_in_text_order(make_ner):
     assert [e.text for e in model.extract(text)] == ["Fever", "nausea", "aspirin"]
 
 
-# ---- NER escolhível (OMAKER_NER_MODEL): d4data (padrão) ou bc5cdr, registro 0014
-def test_default_ner_is_d4data_with_its_pinned_revision(make_ner):
+# ---- NER escolhível (OMAKER_NER_MODEL): bc5cdr (padrão desde o registro 0014) ou d4data
+def test_default_ner_is_bc5cdr_with_its_pinned_revision(make_ner, monkeypatch):
+    from omaker.domain.labels import BC5CDR_NER_MODEL_REVISION
+
+    monkeypatch.delenv("OMAKER_NER_MODEL")
+    model = make_ner(lambda s: [])
+    assert model.created["model"] == "judithrosell/BC5CDR_PubMedBERT_NER"
+    assert model.created["revision"] == BC5CDR_NER_MODEL_REVISION
+
+
+def test_d4data_is_still_available_with_its_pinned_revision(make_ner):
     from omaker.domain.labels import NER_MODEL_REVISION
 
     model = make_ner(lambda s: [])
@@ -212,5 +225,5 @@ def test_ner_model_is_read_when_the_ner_is_created(make_ner, monkeypatch):
 
 def test_invalid_ner_model_raises_when_the_ner_is_created(make_ner, monkeypatch):
     monkeypatch.setenv("OMAKER_NER_MODEL", "pubmedbert")
-    with pytest.raises(ValueError, match="OMAKER_NER_MODEL.*d4data ou bc5cdr"):
+    with pytest.raises(ValueError, match="OMAKER_NER_MODEL.*bc5cdr ou d4data"):
         make_ner(lambda s: [])

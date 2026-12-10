@@ -2,7 +2,7 @@
 
 ## Propósito
 
-Produzir, de forma reproduzível, o classificador de relações usado pelo pipeline: preparar os dados (inclusive o BioRED), treinar com divisão fixa e retomada após queda, calibrar a confiança, publicar o checkpoint sem o texto de treino e baixá-lo com segurança na primeira execução. As escolhas estão nos registros de decisão [0005](../../../decisoes/0005-biored-como-dados-de-treino.md), [0007](../../../decisoes/0007-calibracao-por-temperatura.md), [0008](../../../decisoes/0008-executavel-leve-com-download.md) e [0009](../../../decisoes/0009-checkpoint-publicado-sem-texto.md). O modelo publicado (Release `pure-biored-v1`) teve micro-F1 de 0,739 no teste do BioRED (IC 95% de 0,694 a 0,785, 385 exemplos).
+Produzir, de forma reproduzível, o classificador de relações usado pelo pipeline: preparar os dados (inclusive o BioRED), treinar com divisão fixa e retomada após queda, calibrar a confiança, publicar o checkpoint sem o texto de treino e baixá-lo com segurança na primeira execução. As escolhas estão nos registros de decisão [0005](../../../decisoes/0005-biored-como-dados-de-treino.md), [0007](../../../decisoes/0007-calibracao-por-temperatura.md), [0008](../../../decisoes/0008-executavel-leve-com-download.md) e [0009](../../../decisoes/0009-checkpoint-publicado-sem-texto.md). O modelo publicado (Release `pure-biored-v2`, encoder BiomedBERT) teve micro-F1 de 0,851 no teste do BioRED (IC 95% de 0,815 a 0,884, 385 exemplos); o anterior (`pure-biored-v1`, SpanBERT), 0,739.
 
 ## Requisitos
 
@@ -342,7 +342,7 @@ Fonte: `omaker/relations/download.py` ; Verificado por: `tests/test_download.py:
 
 ### Requisito: Garantia do checkpoint na primeira execução (MOD-24)
 
-Quando o checkpoint faltar, o sistema DEVE baixar o modelo e o arquivo de calibração da Release `pure-biored-v1`, registrando o progresso de 10 em 10%; NÃO DEVE baixar se o checkpoint já existir ou se `OMAKER_NO_DOWNLOAD` tiver um valor diferente de vazio e de `0`; uma falha DEVE ser registrada no log, sem exceção, para o pipeline seguir com o LLM.
+Quando o checkpoint faltar, o sistema DEVE baixar o modelo e o arquivo de calibração da Release `pure-biored-v2`, registrando o progresso de 10 em 10%; NÃO DEVE baixar se o checkpoint já existir ou se `OMAKER_NO_DOWNLOAD` tiver um valor diferente de vazio e de `0`; uma falha DEVE ser registrada no log, sem exceção, para o pipeline seguir com o LLM.
 
 Fonte: `omaker/relations/download.py`, `omaker/pipeline/engine.py` ; Verificado por: `tests/test_download.py::test_ensure_skips_when_disabled_or_present`, `tests/test_download.py::test_ensure_downloads_model_and_calibration`, `tests/test_download.py::test_ensure_reports_failure_without_raising`
 
@@ -468,3 +468,21 @@ Fonte: `omaker/corpora/integrity.py`, `.github/workflows/ci.yml` (job `dados`) ;
 - **DADO** um resumo de teste do BioRED que está no treino do BC5CDR e não está em `biored_test_em_bc5cdr.txt`
 - **QUANDO** a checagem roda
 - **ENTÃO** ela acusa a lista como desatualizada, cita o PMID e sai com código 1
+
+### Requisito: Troca do modelo publicado (MOD-33)
+
+Cada modelo publicado DEVE ter um nome local próprio (`omaker_pure_v2.pt`), para que um checkpoint anterior já baixado não seja tomado pelo novo. Depois de baixar o modelo novo, o sistema DEVE apagar da mesma pasta os modelos publicados antes (`PREVIOUS_MODELS`), com a calibração deles, só se o sha256 conferir; um arquivo com o nome antigo e outro conteúdo (um modelo treinado pelo usuário) NÃO DEVE ser apagado, e uma falha no download NÃO DEVE apagar o anterior.
+
+Fonte: `omaker/relations/download.py`, `omaker/domain/labels.py` ; Verificado por: `tests/test_download.py::test_previous_published_model_and_its_calibration_are_removed`, `tests/test_download.py::test_a_model_trained_by_the_user_with_the_old_name_is_kept`, `tests/test_download.py::test_the_previous_model_is_removed_only_after_the_new_one_is_downloaded`, `tests/test_download.py::test_a_failed_download_keeps_the_previous_model`, `tests/test_download.py::test_previous_model_hashes_are_filled_in_and_differ_from_the_current`
+
+#### Cenário: atualização de quem já tinha o v1
+
+- **DADO** o `omaker_pure.pt` da Release `pure-biored-v1` na pasta de modelos
+- **QUANDO** o pipeline baixa o `pure-biored-v2`
+- **ENTÃO** o `omaker_pure_v2.pt` é gravado e o `omaker_pure.pt`, com a calibração dele, é apagado
+
+#### Cenário: modelo próprio com o nome antigo
+
+- **DADO** um `omaker_pure.pt` treinado pelo usuário
+- **QUANDO** o pipeline baixa o modelo novo
+- **ENTÃO** o arquivo do usuário fica onde está
