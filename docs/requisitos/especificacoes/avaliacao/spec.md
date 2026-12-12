@@ -340,3 +340,27 @@ Fonte: `omaker/evaluation/e2e.py` ; Verificado por: `tests/test_e2e.py::test_ner
 - **DADO** uma avaliação interrompida que rodava com `OMAKER_NER_MODEL=bc5cdr`
 - **QUANDO** o usuário retoma sem a variável (NER `d4data`)
 - **ENTÃO** a retomada falha com uma mensagem que cita `ner_model`
+
+### Requisito: Ontologia gerada comparada com uma de referência (AVA-28)
+
+O sistema DEVE comparar uma ontologia gerada com uma de referência do mesmo texto em cinco dimensões (indivíduos, tipo-base de cada indivíduo, classes, hierarquia com ancestrais indiretos e relações), informando precisão, revocação e F1 de cada uma, o que falta e o que sobra. As classes-base do OMAKER NÃO DEVEM contar como acerto de classe, um conceito modelado como classe numa ontologia e como indivíduo na outra DEVE ser listado, e uma dimensão vazia na referência DEVE sair como não medida, e não com zero.
+
+Fonte: `omaker/evaluation/ontology_quality.py` ; Verificado por: `tests/test_ontology_quality.py::test_identical_ontologies_score_one_in_every_dimension`, `tests/test_ontology_quality.py::test_errors_are_attributed_to_the_dimension_where_they_happen`, `tests/test_ontology_quality.py::test_base_classes_do_not_inflate_the_class_score`, `tests/test_ontology_quality.py::test_concept_modeled_as_class_in_one_and_individual_in_the_other_is_listed`, `tests/test_ontology_quality.py::test_dimension_absent_from_the_reference_is_not_measured`
+
+#### Cenário: relação invertida
+
+- **DADO** uma referência com "dengue causes fever" e uma ontologia gerada com "fever causes dengue"
+- **QUANDO** as duas são comparadas
+- **ENTÃO** a dimensão das relações conta um erro e uma falta, e a dos indivíduos não é afetada
+
+### Requisito: Estrutura suspeita apontada (AVA-29)
+
+O sistema DEVE apontar, sem precisar de referência, o que o raciocinador aceita mas costuma ser erro: laços (um indivíduo relacionado consigo mesmo), pares mútuos (a relação nos dois sentidos), contradições (o mesmo sujeito causa e também trata ou previne o mesmo objeto) e indivíduos sem nenhuma relação.
+
+Fonte: `omaker/evaluation/ontology_quality.py` ; Verificado por: `tests/test_ontology_quality.py::test_structure_reports_loops_mutual_pairs_contradictions_and_isolated`, `tests/test_ontology_quality.py::test_cli_writes_json_and_works_without_a_reference`
+
+#### Cenário: laço numa ontologia consistente
+
+- **DADO** uma ontologia consistente com "Dengue causes Dengue"
+- **QUANDO** a qualidade é medida sem referência
+- **ENTÃO** o laço aparece no relatório

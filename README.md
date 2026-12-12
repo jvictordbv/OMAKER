@@ -162,6 +162,14 @@ Nele, cada nome previsto é ligado aos conceitos anotados no resumo, e cada par 
 
 Para comparar só os dois NER contra as menções de químicos e doenças do teste do BioRED, rode `uv run python -m omaker.evaluation.ner_biored` (o NER padrão) e `uv run python -m omaker.evaluation.ner_biored --ner bc5cdr` (o BC5CDR, com o mesmo pós-processamento e a tipagem de sintomas do pipeline).
 
+Para medir a qualidade de uma ontologia gerada contra uma de referência do mesmo texto, feita ou corrigida no Protégé:
+
+```bash
+uv run python -m omaker.evaluation.ontology_quality gerada.owl --reference referencia.owl
+```
+
+O relatório traz precisão, revocação e F1 de indivíduos, tipos, classes, hierarquia e relações, e aponta laços, pares mútuos e contradições. Sem `--reference`, saem só esses avisos de estrutura.
+
 O gabarito fica em `omaker/evaluation/gold/samples.json`. O LLM roda com temperatura 0 e semente fixa, e o relatório aponta frases do gabarito que estejam nos dados de treino do PURE.
 
 ### Calibração e publicação do modelo

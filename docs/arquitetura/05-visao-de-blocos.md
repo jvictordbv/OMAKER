@@ -11,7 +11,7 @@ flowchart TB
 
   subgraph proc["Processo Python 3.12 na maquina do usuario"]
     ui["Aplicativo desktop<br/>omaker.ui, PySide6"]
-    cli["Ferramentas de linha de comando<br/>relations.train, calibration, release, download, biored<br/>evaluation.e2e, ner_biored"]
+    cli["Ferramentas de linha de comando<br/>relations.train, calibration, release, download, biored<br/>evaluation.e2e, ner_biored, ontology_quality"]
     engine["Motor<br/>pipeline.engine.HybridEngine"]
     comps["Componentes de extracao e montagem<br/>nlp, llm, relations, ontology"]
   end
@@ -111,7 +111,7 @@ flowchart TD
 | `relations` | Modelo PURE, dados, treino, calibração, publicação, download, conversão do BioRED e do BC5CDR em exemplos | `corpora`, `domain`, `paths`, `evaluation`, `ontology` | torch, transformers, requests |
 | `pipeline` | Orquestração do texto até o `.owl` | `config`, `domain`, `llm`, `nlp`, `ontology`, `paths`, `relations` | nenhuma diretamente |
 | `ontology` | Montagem OWL, alinhamento, IRI, Java, Protégé | `domain` | owlready2 |
-| `evaluation` | Métricas, avaliação de ponta a ponta, gabarito do BioRED, medida do NER | `corpora`, `domain`, `llm`, `nlp`, `ontology`, `paths`, `pipeline`, `relations` | torch, transformers |
+| `evaluation` | Métricas, avaliação de ponta a ponta, gabarito do BioRED, medida do NER, qualidade da ontologia gerada | `corpora`, `domain`, `llm`, `nlp`, `ontology`, `paths`, `pipeline`, `relations` | torch, transformers |
 | `ui` | Janela, páginas, threads de trabalho, mensagens | `domain`, `nlp`, `ontology`, `paths`, `pipeline` | PySide6 |
 
 ## 5.3 Nível 3: componentes por pacote
@@ -279,6 +279,8 @@ flowchart LR
   e2e["e2e.py<br/>evaluate_system, contamination<br/>default_extract, main"]
   gold["biored_gold.py<br/>load_biored_gold, score_doc"]
   nerb["ner_biored.py<br/>evaluate, omaker_extractor, hf_extractor"]
+  quality["ontology_quality.py<br/>summarize, compare, structure"]
+  builder["ontology.builder"]
   engine["pipeline.engine"]
   rel["relations.data"]
   pub["corpora.pubtator"]
@@ -291,6 +293,8 @@ flowchart LR
   nerb --> metrics
   nerb --> pub
   nerb --> ner
+  quality --> metrics
+  quality --> builder
 ```
 
 | Componente | Responsabilidade |
@@ -298,6 +302,7 @@ flowchart LR
 | `metrics.py` | Micro-F1 sem `no_relation`, macro-F1, por classe, PRF de conjuntos e intervalo percentil por bootstrap. |
 | `e2e.py` | Compara quatro sistemas (`llm`, `ner+llm`, `pure`, `both+pure`) mudando o ambiente durante a avaliação; casamento estrito e tolerante; armadilhas; contaminação; retomada por sistema e por documento. |
 | `biored_gold.py` | Gabarito por conceito a partir do teste oficial do BioRED: acerto, falso positivo e ignorado. |
+| `ontology_quality.py` | Compara a ontologia gerada com uma de referência (indivíduos, tipos, classes, hierarquia, relações) e aponta laços, pares mútuos e contradições. |
 | `ner_biored.py` | Mede um NER contra as 1.671 menções do teste do BioRED, com casamento exato de início e fim. |
 
 ### ui
