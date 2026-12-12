@@ -217,15 +217,21 @@ Fonte: `omaker/evaluation/biored_gold.py`, `omaker/evaluation/e2e.py` ; Verifica
 
 ### Requisito: Nomes ligados a conceitos (AVA-18)
 
-No gabarito do BioRED, o sistema DEVE ligar cada nome previsto a todos os conceitos do resumo que têm esse nome (normalizado), DEVE aceitar `causes` para `Positive_Correlation` e `treats` ou `prevents` para `Negative_Correlation`, e DEVE contar um único acerto por par do gabarito, ignorando as repetições com outros nomes.
+No gabarito do BioRED, o sistema DEVE ligar cada nome previsto a todos os conceitos do resumo que têm esse nome (normalizado), DEVE aceitar `causes` para `Positive_Correlation` e `treats` ou `prevents` para `Negative_Correlation`, e DEVE contar um único acerto por par do gabarito, ignorando as repetições com outros nomes. Se um nome vale para mais de um conceito, DEVE contar a distribuição de previsões e pares com mais acertos, para que o resultado não dependa da ordem das previsões nem da execução.
 
-Fonte: `omaker/evaluation/biored_gold.py` ; Verificado por: `tests/test_biored_gold.py::test_any_surface_form_of_the_concept_matches`, `tests/test_biored_gold.py::test_one_hit_per_gold_pair_even_with_several_names`
+Fonte: `omaker/evaluation/biored_gold.py` ; Verificado por: `tests/test_biored_gold.py::test_any_surface_form_of_the_concept_matches`, `tests/test_biored_gold.py::test_one_hit_per_gold_pair_even_with_several_names`, `tests/test_biored_gold.py::test_a_name_with_two_concepts_never_takes_the_hit_of_another_prediction`
 
 #### Cenário: dois nomes do mesmo conceito
 
 - **DADO** "nephrotoxicity" e "acute kidney injury" são o mesmo conceito
 - **QUANDO** o sistema prevê (Cisplatin, causes, nephrotoxicity) e (Cisplatin, causes, acute kidney injury)
 - **ENTÃO** conta 1 acerto, e a segunda previsão é ignorada
+
+#### Cenário: um nome com dois conceitos
+
+- **DADO** um nome que vale para os conceitos D1 e D2 e outro que vale só para D1, com os dois pares no gabarito
+- **QUANDO** o sistema prevê a mesma relação com os dois nomes
+- **ENTÃO** conta 2 acertos, em qualquer ordem
 
 ### Requisito: Falsos positivos no BioRED (AVA-19)
 

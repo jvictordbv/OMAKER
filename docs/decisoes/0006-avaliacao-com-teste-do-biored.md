@@ -41,6 +41,10 @@ O sistema tem duas perguntas a responder, que pedem medidas diferentes: quão bo
 - Os rótulos do BioRED vêm do resumo: parte do erro medido é ruído do gabarito.
 - A avaliação completa é longa e pesada: foi interrompida várias vezes por falta de memória e só terminou em 2026-11-24.
 
+## Andamento
+
+- 2026-12-12: a contagem de acertos dependia da ordem interna de um conjunto quando um nome vale para dois conceitos, e o mesmo arquivo de previsões podia dar 119 ou 120 acertos. Agora conta a distribuição com mais acertos, sempre igual (AVA-18). Recontadas as avaliações salvas do BioRED, só muda a do NER do BC5CDR com o PURE do BiomedBERT, de 0,523 para 0,526 (IC 95% 0,44 a 0,60).
+
 ## Referências
 
 - `omaker/evaluation/biored_gold.py`, `omaker/evaluation/e2e.py` (`SYSTEMS`, `--gold-biored`, `--resume`), `omaker/evaluation/metrics.py`, `omaker/relations/train.py`.
