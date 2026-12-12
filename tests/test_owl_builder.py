@@ -157,3 +157,31 @@ def test_individual_named_like_a_class_gets_the_ind_suffix():
     ind = onto["Fever_ind"]
     assert ind is not None and ind.label == ["Fever"] and ind.is_a == [onto["Fever"]]
     assert isinstance(onto["Fever"], owl_builder.owlready2.ThingClass)   # a classe continua sendo classe
+
+
+def test_loading_never_follows_imports_nor_runs_python_modules(tmp_path, monkeypatch):
+    # O .owl pode vir de terceiros: o owlready2 baixaria cada owl:imports e importaria o python_module citado.
+    import sys
+    import urllib.request
+
+    (tmp_path / "modulo_da_ontologia.py").write_text("", encoding="utf-8")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    opened = []
+    monkeypatch.setattr(urllib.request, "urlopen", lambda url, *a, **k: opened.append(url) or _raise(OSError(url))())
+    path = tmp_path / "externa.owl"
+    path.write_text("""<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:owl="http://www.w3.org/2002/07/owl#"
+         xmlns:ow="http://www.lesfleursdunormal.fr/static/_downloads/owlready_ontology.owl#">
+  <owl:Ontology rdf:about="http://t.org/externa.owl">
+    <owl:imports rdf:resource="http://t.invalid/outra.owl"/>
+    <ow:python_module>modulo_da_ontologia</ow:python_module>
+  </owl:Ontology>
+  <owl:Class rdf:about="http://t.org/externa.owl#Febre"/>
+</rdf:RDF>""", encoding="utf-8")
+
+    _world, onto = owl_builder.load_world_ontology(str(path))
+
+    assert [c.name for c in onto.classes()] == ["Febre"]
+    assert opened == [] and "modulo_da_ontologia" not in sys.modules
+    saved = owl_builder.save(onto, str(tmp_path / "salva.owl"))
+    assert "http://t.invalid/outra.owl" in open(saved, encoding="utf-8").read()   # o import não se perde ao regravar

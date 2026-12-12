@@ -244,3 +244,15 @@ Fonte: `omaker/ontology/protege.py` ; Verificado por: `tests/test_protege.py::te
 - **DADO** o caminho do Protégé vazio
 - **QUANDO** o usuário pede para abrir a ontologia
 - **ENTÃO** a abertura falha com uma mensagem que manda informar o `Protege.exe` nas Configurações
+
+### Requisito: Ontologia de terceiros lida sem rede nem código (ONT-17)
+
+Ao ler um arquivo `.owl`, o sistema NÃO DEVE seguir `owl:imports` nem importar o módulo Python que o arquivo cite (`python_module` do owlready2). As duas anotações DEVEM continuar no arquivo quando ele é regravado.
+
+Fonte: `omaker/ontology/builder.py` (`load_world_ontology`) ; Verificado por: `tests/test_owl_builder.py::test_loading_never_follows_imports_nor_runs_python_modules`
+
+#### Cenário: ontologia com import externo
+
+- **DADO** um `.owl` recebido de outra pessoa, com `owl:imports` de um endereço da internet
+- **QUANDO** ele é aberto para atualização ou comparação
+- **ENTÃO** nenhuma conexão é feita, e as classes definidas só no import não são consideradas

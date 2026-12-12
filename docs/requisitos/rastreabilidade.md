@@ -6,7 +6,7 @@ Liga cada requisito ao código que o implementa e aos testes que o verificam. Os
 
 - [Extração de entidades](#extração-de-entidades) (14 requisitos)
 - [Extração de relações](#extração-de-relações) (12 requisitos)
-- [Geração de ontologia](#geração-de-ontologia) (16 requisitos)
+- [Geração de ontologia](#geração-de-ontologia) (17 requisitos)
 - [Atualização de ontologia](#atualização-de-ontologia) (10 requisitos)
 - [Sinônimos](#sinônimos) (9 requisitos)
 - [Integração com LLM](#integração-com-llm) (10 requisitos)
@@ -19,7 +19,7 @@ Liga cada requisito ao código que o implementa e aos testes que o verificam. Os
 - [Requisitos sem teste automatizado](#requisitos-sem-teste-automatizado)
 - [Requisitos com cobertura parcial](#requisitos-com-cobertura-parcial)
 
-Total: 191 requisitos (166 funcionais e 25 não funcionais); 190 com pelo menos um teste automatizado.
+Total: 192 requisitos (167 funcionais e 25 não funcionais); 191 com pelo menos um teste automatizado.
 
 ## Extração de entidades
 
@@ -77,6 +77,7 @@ Total: 191 requisitos (166 funcionais e 25 não funcionais); 190 com pelo menos 
 | [ONT-14](especificacoes/geracao-de-ontologia/spec.md#requisito-localização-do-java-ont-14) Localização do Java | `omaker/ontology/java.py` | `test_java_locator.py::test_omaker_java_wins`<br>`test_java_locator.py::test_java_home_used`<br>`test_java_locator.py::test_path_used_before_program_files`<br>`test_java_locator.py::test_newest_jdk_in_roots`<br>`test_java_locator.py::test_protege_bundled_jre`<br>`test_java_locator.py::test_none_when_nothing`<br>`test_java_locator.py::test_missing_omaker_java_falls_through`<br>`test_java_locator.py::test_java_home_without_java_falls_through` |
 | [ONT-15](especificacoes/geracao-de-ontologia/spec.md#requisito-caminho-do-protégé-repassado-ont-15) Caminho do Protégé repassado | `omaker/pipeline/engine.py`, `omaker/ontology/builder.py` | `test_owl_builder.py::test_gerar_ontologia_passes_protege_exe_to_find_java`<br>`test_owl_builder.py::test_atualizar_ontologia_passes_protege_exe_to_find_java` |
 | [ONT-16](especificacoes/geracao-de-ontologia/spec.md#requisito-abrir-no-protégé-ont-16) Abrir no Protégé | `omaker/ontology/protege.py` | `test_protege.py::test_opens_with_argument_list`<br>`test_protege.py::test_path_with_spaces_passed_as_one_argument`<br>`test_protege.py::test_missing_exe_raises`<br>`test_protege.py::test_missing_owl_raises` |
+| [ONT-17](especificacoes/geracao-de-ontologia/spec.md#requisito-ontologia-de-terceiros-lida-sem-rede-nem-código-ont-17) Ontologia de terceiros lida sem rede nem código | `omaker/ontology/builder.py` | `test_owl_builder.py::test_loading_never_follows_imports_nor_runs_python_modules` |
 
 ## Atualização de ontologia
 
