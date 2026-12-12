@@ -12,6 +12,8 @@ Variáveis reconhecidas:
   python -m omaker.llm.optimize --install, em omaker/llm/prompts/relations_optimized.json).
 - OMAKER_NER_MODEL: NER biomédico: d4data (padrão, d4data/biomedical-ner-all) ou bc5cdr
   (judithrosell/BC5CDR_PubMedBERT_NER, com sintomas tipados pela Symptom Ontology).
+- OMAKER_LINKING: ligação dos nomes a um vocabulário: off (padrão) ou mesh (junta os nomes do mesmo conceito e grava
+  o código do MeSH na ontologia).
 
 As preferências da interface (modelo, temperatura, pastas, Protégé) ficam no QSettings da GUI.
 """
@@ -26,6 +28,7 @@ DEFAULT_OLLAMA_HOST = "http://localhost:11434"
 ENTITY_SOURCES = ("ner", "llm", "both")
 LLM_PROMPTS = ("default", "optimized")
 NER_MODELS = ("d4data", "bc5cdr")
+LINKING_MODES = ("off", "mesh")
 
 
 @dataclass(frozen=True)
@@ -78,6 +81,15 @@ def ner_model(env: Mapping[str, str] | None = None) -> str:
     value = env.get("OMAKER_NER_MODEL", "").strip().lower() or "d4data"
     if value not in NER_MODELS:
         raise ValueError(f"OMAKER_NER_MODEL='{env.get('OMAKER_NER_MODEL')}' inválido; use d4data ou bc5cdr.")
+    return value
+
+
+def linking(env: Mapping[str, str] | None = None) -> str:
+    """Validated OMAKER_LINKING. Checked only where the entities are unified."""
+    env = os.environ if env is None else env
+    value = env.get("OMAKER_LINKING", "").strip().lower() or "off"
+    if value not in LINKING_MODES:
+        raise ValueError(f"OMAKER_LINKING='{env.get('OMAKER_LINKING')}' inválido; use off ou mesh.")
     return value
 
 

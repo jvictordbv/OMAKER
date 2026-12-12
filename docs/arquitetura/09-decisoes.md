@@ -23,6 +23,7 @@ As decisões de arquitetura do OMAKER estão registradas, uma por arquivo, na pa
 | 0015 | Otimização do prompt de relações com DSPy | Proposta | 2026-11-25 | [0015-otimizacao-do-prompt-com-dspy.md](../decisoes/0015-otimizacao-do-prompt-com-dspy.md) |
 | 0016 | Encoder biomédico (BiomedBERT) no PURE | Proposta | 2026-12-09 | [0016-encoder-biomedico-no-pure.md](../decisoes/0016-encoder-biomedico-no-pure.md) |
 | 0017 | BC5CDR somado ao treino do PURE | Descartada | 2026-12-09 | [0017-bc5cdr-somado-ao-treino-do-pure.md](../decisoes/0017-bc5cdr-somado-ao-treino-do-pure.md) |
+| 0018 | Ligação dos nomes ao MeSH | Aceita como opção desligada | 2026-12-12 | [0018-ligacao-dos-nomes-ao-mesh.md](../decisoes/0018-ligacao-dos-nomes-ao-mesh.md) |
 
 Treze registros estão aceitos e um está proposto. A ordem dos números é a ordem em que os registros foram escritos, não a das datas: a data é a da decisão ou do pull request que a integrou ao código, por isso o 0004 (2026-10-20) é a decisão mais antiga.
 

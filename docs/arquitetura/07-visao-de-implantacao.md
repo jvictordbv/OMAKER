@@ -70,7 +70,7 @@ flowchart TB
 | Preferências da interface | `QSettings("MeuMestrado", "OntoGenApp")`, no registro do Windows do usuário | idem | `default_settings` em `omaker/ui/pages/settings.py` |
 | Ontologias geradas | Pasta de destino escolhida nas Configurações; antes de escolher, a pasta corrente | idem | `SettingsPage.pasta_exportacao` |
 | Cópia com sinônimos | `<nome>_sinonimos.owl` na pasta de destino | idem | `omaker/ui/pages/synonyms.py` |
-| Recursos do pacote | `omaker/resources/symp.owl` e os outros dados de `omaker/` | Dentro da pasta do programa, pela lista `datas` do `OMAKER.spec` | `package_resource` em `omaker/paths.py` |
+| Recursos do pacote | `omaker/resources/symp.owl`, `omaker/resources/mesh.tsv.gz` e os outros dados de `omaker/` | Dentro da pasta do programa, pela lista `datas` do `OMAKER.spec` | `package_resource` em `omaker/paths.py` |
 | Artefatos de treino e avaliação | `runs/<data>-<nome>/` e `data/biored/`, na raiz (fora do git) | Não se aplica | `_from_root` em `omaker/relations/train.py`; `.gitignore` |
 
 `project_root()` devolve a raiz do repositório no cenário A e a pasta de recursos do PyInstaller (`sys._MEIPASS`) no cenário B. Por isso nenhum caminho depende da pasta de onde o programa foi aberto, com uma exceção: o valor inicial da pasta de destino ([seção 11](11-riscos-e-debito-tecnico.md)).

@@ -9,6 +9,7 @@ datas += collect_data_files('owlready2')
 # do repositório também se chama omaker.
 datas += [
     ('omaker/resources/symp.owl', 'omaker/resources'),
+    ('omaker/resources/mesh.tsv.gz', 'omaker/resources'),
     ('omaker/relations/train_relations.json', 'omaker/relations'),
     ('omaker/evaluation/gold/samples.json', 'omaker/evaluation/gold'),
     ('omaker/evaluation/gold/biored_test_em_bc5cdr.txt', 'omaker/evaluation/gold'),

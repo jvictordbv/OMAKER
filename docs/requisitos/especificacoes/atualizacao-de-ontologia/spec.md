@@ -146,3 +146,15 @@ Fonte: `omaker/ontology/builder.py` (`backup_copy`), `omaker/pipeline/engine.py`
 - **QUANDO** a atualização termina
 - **ENTÃO** `a.owl` tem a ontologia atualizada
 - **E** `a.backup-<data>-<hora>.owl` guarda o conteúdo original, e o log mostra o nome da cópia
+
+### Requisito: Indivíduo reaproveitado pelo código do MeSH (ATU-11)
+
+Com a ligação ligada, ao atualizar uma ontologia, o sistema DEVE reaproveitar o indivíduo que já tem o mesmo código do MeSH, mesmo que o nome seja outro, e acrescentar o nome novo como sinônimo. Repetir a atualização NÃO DEVE repetir códigos nem sinônimos.
+
+Fonte: `omaker/ontology/builder.py` ; Verificado por: `tests/test_linking.py::test_update_reuses_the_individual_that_already_has_the_code`, `tests/test_linking.py::test_repeating_the_update_adds_nothing`
+
+#### Cenário: texto novo com outro nome
+
+- **DADO** uma ontologia com "type 2 diabetes" e o código D003924
+- **QUANDO** um texto novo traz "T2D" com o mesmo código
+- **ENTÃO** nenhum indivíduo novo é criado, e "T2D" vira sinônimo do que já existe
