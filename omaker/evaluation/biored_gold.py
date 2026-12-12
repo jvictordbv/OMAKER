@@ -6,6 +6,7 @@ O BioRED anota relações entre conceitos (ids), e um conceito aparece no texto 
 - acerto: sujeito químico, objeto doença e a relação aceita para o par
   (Positive_Correlation aceita causes; Negative_Correlation aceita treats e prevents);
 - cada par do gabarito conta um acerto só, mesmo previsto com vários nomes (as repetições são ignoradas);
+  se um nome vale para mais de um conceito, conta a distribuição de previsões e pares com mais acertos;
 - falso positivo: relação errada, par químico e doença sem relação anotada, direção invertida
   (doença como sujeito de um químico) ou entidade que o BioRED não anotou ("symptom", "patients");
 - ignorado: pares com relação de outro tipo (Association e afins, rótulo incerto) e pares que o BioRED
@@ -79,9 +80,21 @@ def load_biored_gold(directory, limit: int | None = None) -> list[BioredGoldDoc]
     return docs[:limit] if limit else docs
 
 
+def _assign(i: int, candidates: list[list[tuple]], taken: dict[tuple, int], seen: set[tuple]) -> bool:
+    """Dá um par do gabarito à previsão i, mudando o par de outras se preciso (caminho aumentante)."""
+    for pair in candidates[i]:
+        if pair in seen:
+            continue
+        seen.add(pair)
+        if pair not in taken or _assign(taken[pair], candidates, taken, seen):
+            taken[pair] = i
+            return True
+    return False
+
+
 def score_doc(doc: BioredGoldDoc, preds) -> Score:
-    tp = fp = ignored = 0
-    hit: set[tuple] = set()
+    fp = ignored = 0
+    candidates: list[list[tuple]] = []   # por previsão certa, os pares do gabarito que ela pode acertar
     for sub, rel, obj in preds:
         s_ids, o_ids = doc.surfaces.get(norm_term(sub), ()), doc.surfaces.get(norm_term(obj), ())
         if not s_ids or not o_ids:
@@ -98,14 +111,13 @@ def score_doc(doc: BioredGoldDoc, preds) -> Score:
             continue
         correct = [p for p in pairs if rel in doc.gold.get(p, ())]
         if correct:
-            new = [p for p in correct if p not in hit]
-            if new:
-                tp += 1
-                hit.add(new[0])
-            else:
-                ignored += 1   # o mesmo fato com outro nome
+            candidates.append(correct)
         elif any(p in doc.ignored for p in pairs):
             ignored += 1
         else:
             fp += 1
-    return Score(tp, fp, len(doc.gold) - len(hit), ignored)
+    # Um nome pode valer para dois conceitos. Conta a distribuição com mais acertos, que não depende da ordem.
+    taken: dict[tuple, int] = {}
+    tp = sum(_assign(i, candidates, taken, set()) for i in range(len(candidates)))
+    ignored += len(candidates) - tp   # o mesmo fato com outro nome
+    return Score(tp, fp, len(doc.gold) - tp, ignored)

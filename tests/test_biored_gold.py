@@ -1,3 +1,5 @@
+import pytest
+
 from omaker.evaluation import biored_gold as bg
 from omaker.relations import biored
 
@@ -57,6 +59,21 @@ def test_one_hit_per_gold_pair_even_with_several_names():
     score = bg.score_doc(_doc(), [("Cisplatin", "causes", "nephrotoxicity"),
                                   ("Cisplatin", "causes", "acute kidney injury")])
     assert (score.tp, score.fp, score.fn) == (1, 0, 1)
+
+
+@pytest.mark.parametrize("preds", [
+    [("drug", "causes", "both"), ("drug", "causes", "first")],
+    [("drug", "causes", "both"), ("drug", "causes", "second")],
+    [("drug", "causes", "first"), ("drug", "causes", "both")],
+])
+def test_a_name_with_two_concepts_never_takes_the_hit_of_another_prediction(preds):
+    # "both" vale para os dois conceitos. Qualquer que seja o escolhido primeiro, as duas previsões são acertos.
+    doc = bg.BioredGoldDoc(
+        "biored-2", "", surfaces={"drug": frozenset({"C1"}), "both": frozenset({"D1", "D2"}),
+                                  "first": frozenset({"D1"}), "second": frozenset({"D2"})},
+        types={"C1": bg.CHEMICAL, "D1": bg.DISEASE, "D2": bg.DISEASE},
+        gold={("C1", "D1"): {"causes"}, ("C1", "D2"): {"causes"}})
+    assert bg.score_doc(doc, preds) == bg.Score(tp=2, fp=0, fn=0, ignored=0)
 
 
 def test_wrong_relation_unrelated_pair_and_unknown_entity_are_false_positives():
