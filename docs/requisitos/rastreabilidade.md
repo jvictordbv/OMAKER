@@ -6,12 +6,12 @@ Liga cada requisito ao código que o implementa e aos testes que o verificam. Os
 
 - [Extração de entidades](#extração-de-entidades) (14 requisitos)
 - [Extração de relações](#extração-de-relações) (12 requisitos)
-- [Geração de ontologia](#geração-de-ontologia) (16 requisitos)
+- [Geração de ontologia](#geração-de-ontologia) (17 requisitos)
 - [Atualização de ontologia](#atualização-de-ontologia) (10 requisitos)
 - [Sinônimos](#sinônimos) (9 requisitos)
 - [Integração com LLM](#integração-com-llm) (10 requisitos)
 - [Modelo de relações](#modelo-de-relações) (32 requisitos)
-- [Avaliação](#avaliação) (27 requisitos)
+- [Avaliação](#avaliação) (29 requisitos)
 - [Interface](#interface) (12 requisitos)
 - [Distribuição](#distribuição) (9 requisitos)
 - [Configuração](#configuração) (13 requisitos)
@@ -19,7 +19,7 @@ Liga cada requisito ao código que o implementa e aos testes que o verificam. Os
 - [Requisitos sem teste automatizado](#requisitos-sem-teste-automatizado)
 - [Requisitos com cobertura parcial](#requisitos-com-cobertura-parcial)
 
-Total: 189 requisitos (164 funcionais e 25 não funcionais); 188 com pelo menos um teste automatizado.
+Total: 192 requisitos (167 funcionais e 25 não funcionais); 191 com pelo menos um teste automatizado.
 
 ## Extração de entidades
 
@@ -77,6 +77,7 @@ Total: 189 requisitos (164 funcionais e 25 não funcionais); 188 com pelo menos 
 | [ONT-14](especificacoes/geracao-de-ontologia/spec.md#requisito-localização-do-java-ont-14) Localização do Java | `omaker/ontology/java.py` | `test_java_locator.py::test_omaker_java_wins`<br>`test_java_locator.py::test_java_home_used`<br>`test_java_locator.py::test_path_used_before_program_files`<br>`test_java_locator.py::test_newest_jdk_in_roots`<br>`test_java_locator.py::test_protege_bundled_jre`<br>`test_java_locator.py::test_none_when_nothing`<br>`test_java_locator.py::test_missing_omaker_java_falls_through`<br>`test_java_locator.py::test_java_home_without_java_falls_through` |
 | [ONT-15](especificacoes/geracao-de-ontologia/spec.md#requisito-caminho-do-protégé-repassado-ont-15) Caminho do Protégé repassado | `omaker/pipeline/engine.py`, `omaker/ontology/builder.py` | `test_owl_builder.py::test_gerar_ontologia_passes_protege_exe_to_find_java`<br>`test_owl_builder.py::test_atualizar_ontologia_passes_protege_exe_to_find_java` |
 | [ONT-16](especificacoes/geracao-de-ontologia/spec.md#requisito-abrir-no-protégé-ont-16) Abrir no Protégé | `omaker/ontology/protege.py` | `test_protege.py::test_opens_with_argument_list`<br>`test_protege.py::test_path_with_spaces_passed_as_one_argument`<br>`test_protege.py::test_missing_exe_raises`<br>`test_protege.py::test_missing_owl_raises` |
+| [ONT-17](especificacoes/geracao-de-ontologia/spec.md#requisito-ontologia-de-terceiros-lida-sem-rede-nem-código-ont-17) Ontologia de terceiros lida sem rede nem código | `omaker/ontology/builder.py` | `test_owl_builder.py::test_loading_never_follows_imports_nor_runs_python_modules` |
 
 ## Atualização de ontologia
 
@@ -190,6 +191,8 @@ Total: 189 requisitos (164 funcionais e 25 não funcionais); 188 com pelo menos 
 | [AVA-25](especificacoes/avaliacao/spec.md#requisito-resumos-excluídos-por-pmid-ava-25) Resumos excluídos por PMID | `omaker/evaluation/e2e.py`, `omaker/evaluation/ner_biored.py`, `omaker/domain/pmids.py` | `test_e2e.py::test_exclude_pmids_drops_biored_documents_before_the_limit`<br>`test_e2e.py::test_exclude_pmids_requires_the_biored_gold`<br>`test_ner_biored.py::test_exclude_pmids_measures_only_the_remaining_abstracts_with_a_ci`<br>`test_pmids.py::test_read_pmids_skips_comments_and_blank_lines`<br>`test_pmids.py::test_shipped_bc5cdr_overlap_list_has_the_21_test_abstracts` |
 | [AVA-26](especificacoes/avaliacao/spec.md#requisito-intervalo-de-confiança-por-documento-ava-26) Intervalo de confiança por documento | `omaker/evaluation/metrics.py`, `omaker/evaluation/e2e.py`, `omaker/evaluation/ner_biored.py` | `test_metrics.py::test_document_f1_ci_resamples_documents_and_contains_the_point`<br>`test_e2e.py::test_biored_result_and_report_carry_the_document_bootstrap_ci`<br>`test_ner_biored.py::test_exclude_pmids_measures_only_the_remaining_abstracts_with_a_ci` |
 | [AVA-27](especificacoes/avaliacao/spec.md#requisito-ner-registrado-na-avaliação-ava-27) NER registrado na avaliação | `omaker/evaluation/e2e.py` | `test_e2e.py::test_ner_model_is_recorded_and_resume_refuses_another`<br>`test_e2e.py::test_resume_of_a_run_recorded_before_ner_model_existed_assumes_d4data` |
+| [AVA-28](especificacoes/avaliacao/spec.md#requisito-ontologia-gerada-comparada-com-uma-de-referência-ava-28) Ontologia gerada comparada com uma de referência | `omaker/evaluation/ontology_quality.py` | `test_ontology_quality.py::test_identical_ontologies_score_one_in_every_dimension`<br>`test_ontology_quality.py::test_errors_are_attributed_to_the_dimension_where_they_happen`<br>`test_ontology_quality.py::test_base_classes_do_not_inflate_the_class_score`<br>`test_ontology_quality.py::test_concept_modeled_as_class_in_one_and_individual_in_the_other_is_listed`<br>`test_ontology_quality.py::test_dimension_absent_from_the_reference_is_not_measured` |
+| [AVA-29](especificacoes/avaliacao/spec.md#requisito-estrutura-suspeita-apontada-ava-29) Estrutura suspeita apontada | `omaker/evaluation/ontology_quality.py` | `test_ontology_quality.py::test_structure_reports_loops_mutual_pairs_contradictions_and_isolated`<br>`test_ontology_quality.py::test_cli_writes_json_and_works_without_a_reference` |
 
 ## Interface
 

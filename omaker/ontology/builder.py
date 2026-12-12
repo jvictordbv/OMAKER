@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 import owlready2
 from owlready2 import AllDisjoint, ObjectProperty, Thing, World, sync_reasoner_hermit
-from owlready2.base import OwlReadyInconsistentOntologyError
+from owlready2.base import OwlReadyInconsistentOntologyError, owl_imports, owlready_python_module
 
 from omaker.domain.labels import BASE_CLASSES, RELATION_DOMAIN, ROOT_CLASS
 from omaker.domain.text import to_identifier
@@ -38,10 +38,23 @@ def new_world_ontology(uri: str):
     return world, world.get_ontology(uri)
 
 
+def _hide(source, method: str, predicate: int) -> None:
+    """Faz source.method não devolver nada para esse predicado. As triplas continuam no grafo e no arquivo salvo."""
+    original = getattr(source, method)
+    setattr(source, method, lambda s, p: [] if p == predicate else original(s, p))
+
+
 def load_world_ontology(path: str):
+    """Lê o .owl sem seguir owl:imports nem importar o python_module que ele cite.
+
+    O arquivo pode vir de terceiros, e o load do owlready2 faria as duas coisas: acesso à rede (ou a um
+    compartilhamento do Windows, com as credenciais do usuário) e execução de código Python.
+    """
     world = World()
-    onto = world.get_ontology(f"file://{os.path.abspath(path)}".replace("\\", "/")).load()
-    return world, onto
+    onto = world.get_ontology(f"file://{os.path.abspath(path)}".replace("\\", "/"))
+    _hide(world, "_get_obj_triples_sp_o", owl_imports)
+    _hide(onto, "_get_data_triples_sp_od", owlready_python_module)
+    return world, onto.load()
 
 
 def populate(onto, taxonomy: dict, triples: list, log=print):
