@@ -19,7 +19,7 @@ Liga cada requisito ao código que o implementa e aos testes que o verificam. Os
 - [Requisitos sem teste automatizado](#requisitos-sem-teste-automatizado)
 - [Requisitos com cobertura parcial](#requisitos-com-cobertura-parcial)
 
-Total: 192 requisitos (167 funcionais e 25 não funcionais); 191 com pelo menos um teste automatizado.
+Total: 193 requisitos (168 funcionais e 25 não funcionais); 192 com pelo menos um teste automatizado.
 
 ## Extração de entidades
 
@@ -39,6 +39,7 @@ Total: 192 requisitos (167 funcionais e 25 não funcionais); 191 com pelo menos 
 | [ENT-12](especificacoes/extracao-de-entidades/spec.md#requisito-entidades-únicas-ent-12) Entidades únicas | `omaker/pipeline/engine.py` | `test_hybrid_engine.py::test_merge_both_sources` |
 | [ENT-13](especificacoes/extracao-de-entidades/spec.md#requisito-texto-sem-entidades-ent-13) Texto sem entidades | `omaker/pipeline/engine.py` | `test_engine_extraction.py::test_generation_without_entities_fails_with_the_message_and_writes_no_owl` |
 | [ENT-14](especificacoes/extracao-de-entidades/spec.md#requisito-rótulos-e-sintomas-com-o-ner-do-bc5cdr-ent-14) Rótulos e sintomas com o NER do BC5CDR | `omaker/nlp/ner.py`, `omaker/ontology/alignment.py` | `test_ner_model.py::test_bc5cdr_maps_chemical_to_drug_and_disease_to_disease`<br>`test_ner_model.py::test_bc5cdr_disease_matching_the_symptom_ontology_becomes_symptom`<br>`test_ner_model.py::test_d4data_does_not_retype_diseases_by_the_symptom_ontology` |
+| [ENT-15](especificacoes/extracao-de-entidades/spec.md#requisito-pedaços-de-nome-descartados-pelo-ner-ent-15) Pedaços de nome descartados pelo NER | `omaker/nlp/ner.py` | `test_ner_model.py::test_ner_drops_a_drug_that_is_the_start_of_a_protein_name`<br>`test_ner_model.py::test_ner_keeps_a_drug_only_near_a_protein_name`<br>`test_ner_model.py::test_ner_judges_each_mention_by_its_own_context`<br>`test_ner_model.py::test_protein_rule_is_only_for_drugs`<br>`test_ner_model.py::test_ner_drops_a_mention_made_only_of_an_empty_word`<br>`test_ner_model.py::test_ner_keeps_mentions_with_meaning_of_their_own` |
 
 ## Extração de relações
 

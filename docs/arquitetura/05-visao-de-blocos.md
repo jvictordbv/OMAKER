@@ -145,7 +145,7 @@ flowchart LR
 
 | Componente | Responsabilidade |
 |---|---|
-| `BiomedicalNER` | Roda o NER frase a frase (limite de 512 tokens), mapeia os rótulos para `DRUG`, `SYMPTOM` e `DISEASE`, descarta pontuação abaixo de 0,5, estende o trecho até a palavra inteira e remove sobreposições. Guarda as rejeições em `last_rejected` para o log. |
+| `BiomedicalNER` | Roda o NER frase a frase (limite de 512 tokens), mapeia os rótulos para `DRUG`, `SYMPTOM` e `DISEASE`, descarta pontuação abaixo de 0,5, estende o trecho até a palavra inteira, descarta pedaços de nome (`is_fragment`) e remove sobreposições. Guarda as rejeições em `last_rejected` para o log. |
 | `generate_pairs` | Gera amostras para o PURE: pares ordenados de entidades da mesma frase cujos tipos estão em `ALLOWED_TYPE_PAIRS`, com posições relativas à frase. |
 | `SynonymDetector` | Vetoriza os termos com Sentence-BERT e agrupa por agrupamento aglomerativo com distância de cosseno (limite 0,25). Não depende de nenhum outro pacote. |
 

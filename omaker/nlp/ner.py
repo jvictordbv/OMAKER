@@ -29,6 +29,30 @@ BC5CDR_LABEL_MAP = {
     "disease": "DISEASE",
 }
 
+# A drug name followed by one of these, with at most two words between, is the start of a protein name
+# ("NO synthase", "dopamine D2 receptor"), not a substance. A verb, a participle or a conjunction in
+# between means the two are separate things ("metformin suppresses toll-like receptor 4").
+_NOT_IN_A_NAME = (r"(?!-?(?:and|or|in|of|on|by|with|the|is|was|were|via|through|to|for)\b)"
+                  r"(?![\w-]*(?:(?<!convert)ing|ed|es|sensitive)\b)")
+PROTEIN_NAME_REST = re.compile(
+    r"[ -](?:" + _NOT_IN_A_NAME + r"[\w()/+-]+[ -]){0,2}?"
+    r"(?:receptor|synthase|synthetase|transporter|symporter|channel|enzyme|hydroxylase|reductase|kinase|oxidase"
+    r"|gene)s?\b", re.IGNORECASE)
+# Words that say nothing when they are the whole mention: what is left of a name the model cut. "toxicity" is
+# not here on purpose: BioRED annotates it alone as a disease.
+EMPTY_TERMS = frozenset("""
+    acute chronic severe mild primary disease diseases disorder disorders defect defects deficit deficits
+    deficiency deficiencies resistance excess pressure injury injuries damage syndrome symptom symptoms
+    impairment dysfunction lesion lesions abnormality abnormalities complication complications
+    in and or of the""".split())
+
+
+def is_fragment(text: str, start: int, end: int, etype: str) -> bool:
+    """The mention text[start:end] is a piece of a longer name, with no meaning of its own."""
+    if norm_term(text[start:end]) in EMPTY_TERMS:
+        return True
+    return etype == "DRUG" and PROTEIN_NAME_REST.match(text, end) is not None
+
 
 @dataclass(frozen=True)
 class NerSpec:
@@ -119,6 +143,9 @@ class BiomedicalNER:
                     continue
                 start, end = self._snap_to_word(sentence, item["start"], item["end"])
                 mention = sentence[start:end]
+                if is_fragment(sentence, start, end, etype):
+                    self.last_rejected.append((mention, item["entity_group"], float(item["score"])))
+                    continue
                 if etype == "DISEASE" and self.symptoms is not None and norm_term(mention) in self.symptoms:
                     etype = "SYMPTOM"
                 entities.append(Entity(mention, s_start + start, s_start + end, etype, float(item["score"])))
