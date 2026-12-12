@@ -256,3 +256,15 @@ Fonte: `omaker/ontology/builder.py` (`load_world_ontology`) ; Verificado por: `t
 - **DADO** um `.owl` recebido de outra pessoa, com `owl:imports` de um endereço da internet
 - **QUANDO** ele é aberto para atualização ou comparação
 - **ENTÃO** nenhuma conexão é feita, e as classes definidas só no import não são consideradas
+
+### Requisito: Código e sinônimos gravados no indivíduo (ONT-18)
+
+Com a ligação ligada, o sistema DEVE gravar em cada indivíduo o código do MeSH na anotação `oboInOwl:hasDbXref` (por exemplo `MESH:D003924`) e os outros nomes do conceito em `oboInOwl:hasExactSynonym`. Sem a ligação, essas anotações NÃO DEVEM ser criadas.
+
+Fonte: `omaker/ontology/builder.py`, `omaker/ontology/alignment.py` ; Verificado por: `tests/test_linking.py::test_code_and_synonyms_are_saved_in_the_owl_file`, `tests/test_linking.py::test_without_links_no_annotation_property_is_created`
+
+#### Cenário: conceito com sigla
+
+- **DADO** "type 2 diabetes" com o código D003924 e o outro nome "T2D"
+- **QUANDO** a ontologia é gravada e lida de novo
+- **ENTÃO** o indivíduo tem `MESH:D003924` e o sinônimo "T2D"

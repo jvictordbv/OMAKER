@@ -11,7 +11,9 @@ import re
 from omaker.domain.labels import ROOT_CLASS
 
 OMAKER_NAMESPACE = "http://www.mestrado.edu/ontologias/omaker#"
-EXACT_SYNONYM = "http://www.geneontology.org/formats/oboInOwl#hasExactSynonym"
+OBO_IN_OWL = "http://www.geneontology.org/formats/oboInOwl#"
+EXACT_SYNONYM = OBO_IN_OWL + "hasExactSynonym"
+DB_XREF = OBO_IN_OWL + "hasDbXref"   # código em outro vocabulário, como "MESH:D003920"
 
 
 def norm_term(text) -> str:

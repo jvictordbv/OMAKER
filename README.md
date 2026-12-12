@@ -98,6 +98,7 @@ Variáveis de ambiente opcionais, lidas na hora do uso:
 | `OMAKER_LLM_SEED` | (nenhuma) | Semente enviada ao Ollama |
 | `OMAKER_LLM_PROMPT` | `default` | Prompt de relações do LLM: `default` (escrito à mão) ou `optimized` (ver [Otimização do prompt](#otimização-do-prompt-de-relações-do-llm-dspy-opcional)) |
 | `OMAKER_NER_MODEL` | `d4data` | NER biomédico: `d4data` (`d4data/biomedical-ner-all`) ou `bc5cdr` (`judithrosell/BC5CDR_PubMedBERT_NER`; só químicos e doenças, e as doenças com rótulo ou sinônimo exato na Symptom Ontology viram sintomas) |
+| `OMAKER_LINKING` | `off` | `mesh` junta os nomes do mesmo conceito ("type 2 diabetes" e "T2D") e grava o código do MeSH na ontologia; `off` não muda nada |
 | `OMAKER_JAVA` | (procura automática) | `java.exe` usado pelo HermiT |
 
 As preferências da interface (modelo, temperatura, pastas, Protégé) ficam salvas pelo próprio programa.
@@ -219,14 +220,14 @@ Sem a variável (ou sem o arquivo), o pipeline usa o prompt escrito à mão. O p
 ```text
 omaker/
   domain/       rótulos, tipos de entidade, utilidades de texto
-  nlp/          NER biomédico, pares candidatos, sinônimos
+  nlp/          NER biomédico, pares candidatos, ligação ao MeSH, sinônimos
   llm/          cliente do Ollama, entidades, relações e taxonomia pelo LLM
   relations/    modelo PURE, dados, configuração e treino
   evaluation/   métricas e avaliação de ponta a ponta
   ontology/     construção do OWL, alinhamento, IRI, Java/HermiT, Protégé
   pipeline/     o motor que liga as etapas
   ui/           interface PySide6 (uma página por arquivo em ui/pages/)
-  resources/    symp.owl (Symptom Ontology)
+  resources/    symp.owl (Symptom Ontology) e mesh.tsv.gz (dicionário do MeSH 2026)
   config.py     variáveis de ambiente
 configs/        configurações de treino
 scripts/        utilitários (pipeline real num texto, janela de sinônimos, teste do NER)

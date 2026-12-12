@@ -16,8 +16,9 @@ def no_model_download(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def default_ner_model(monkeypatch):
-    """Os testes partem do NER padrão, mesmo que OMAKER_NER_MODEL esteja definido na máquina."""
+    """Os testes partem do NER e da ligação padrão, mesmo com OMAKER_NER_MODEL ou OMAKER_LINKING na máquina."""
     monkeypatch.delenv("OMAKER_NER_MODEL", raising=False)
+    monkeypatch.delenv("OMAKER_LINKING", raising=False)
 
 
 @pytest.fixture(autouse=True)

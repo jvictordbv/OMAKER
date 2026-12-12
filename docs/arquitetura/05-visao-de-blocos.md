@@ -134,11 +134,15 @@ flowchart LR
   ner["ner.py<br/>BiomedicalNER"]
   pairs["pairs.py<br/>generate_pairs"]
   syn["synonyms.py<br/>SynonymDetector"]
+  link["linking.py<br/>MeshLinker, unify"]
+  mesh[("mesh.tsv.gz<br/>MeSH 2026")]
   domain["domain"]
   hfner[("d4data/biomedical-ner-all")]
   sbert[("paraphrase-multilingual-MiniLM-L12-v2")]
   ner --> domain
   pairs --> domain
+  link --> domain
+  link --> mesh
   ner -- "pipeline token-classification" --> hfner
   syn -- "SentenceTransformer" --> sbert
 ```
@@ -147,6 +151,7 @@ flowchart LR
 |---|---|
 | `BiomedicalNER` | Roda o NER frase a frase (limite de 512 tokens), mapeia os rótulos para `DRUG`, `SYMPTOM` e `DISEASE`, descarta pontuação abaixo de 0,5, estende o trecho até a palavra inteira, descarta pedaços de nome (`is_fragment`) e remove sobreposições. Guarda as rejeições em `last_rejected` para o log. |
 | `generate_pairs` | Gera amostras para o PURE: pares ordenados de entidades da mesma frase cujos tipos estão em `ALLOWED_TYPE_PAIRS`, com posições relativas à frase. |
+| `MeshLinker`, `unify` | Opcional (`OMAKER_LINKING=mesh`). Acha o código do MeSH de cada nome, junta os nomes do mesmo conceito e passa as relações para o nome escolhido. O dicionário é gerado por `mesh_build.py`. |
 | `SynonymDetector` | Vetoriza os termos com Sentence-BERT e agrupa por agrupamento aglomerativo com distância de cosseno (limite 0,25). Não depende de nenhum outro pacote. |
 
 ### llm

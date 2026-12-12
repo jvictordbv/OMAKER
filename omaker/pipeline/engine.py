@@ -12,7 +12,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from omaker.config import ENTITY_SOURCES, entity_source
+from omaker.config import ENTITY_SOURCES, LINKING_MODES, entity_source
+from omaker.config import linking as linking_mode
 from omaker.domain.entities import Entity
 from omaker.domain.labels import BASE_CLASSES, DEFAULT_CONFIDENCE_THRESHOLD, NO_RELATION, RELATION_DOMAIN
 from omaker.llm.client import DEFAULT_MODEL, LLMClient, LLMError, OllamaClient
@@ -35,17 +36,21 @@ class ExtractionOptions:
       required) or llm (never loads nor downloads the PURE checkpoint).
     checkpoint: PURE checkpoint; None uses default_checkpoint_path().
     seed: seed sent to Ollama; None reads OMAKER_LLM_SEED.
+    linking: off or mesh (joins the names of one concept and keeps its MeSH code); None reads OMAKER_LINKING.
     """
     entities: str | None = None
     relations: str = "auto"
     checkpoint: Path | None = None
     seed: int | None = None
+    linking: str | None = None
 
     def __post_init__(self):
         if self.entities is not None and self.entities not in ENTITY_SOURCES:
             raise ValueError(f"entities='{self.entities}' inválido; use ner, llm ou both.")
         if self.relations not in RELATION_MODES:
             raise ValueError(f"relations='{self.relations}' inválido; use auto, pure ou llm.")
+        if self.linking is not None and self.linking not in LINKING_MODES:
+            raise ValueError(f"linking='{self.linking}' inválido; use off ou mesh.")
 
 
 @dataclass(frozen=True)
@@ -103,6 +108,19 @@ class HybridEngine:
         return model.predict(pairs), threshold
 
     @staticmethod
+    def _unify(entities, triples, text, log):
+        from omaker.nlp import linking
+
+        kept, triples, links = linking.unify(entities, triples, text, linking.mesh_linker())
+        linked = sum(link["code"] is not None for link in links.values())
+        log(f"> [MESH] {linked} of {len(kept)} concepts linked; {len(entities) - len(kept)} names joined.")
+        for name, link in links.items():
+            code = f" = MESH:{link['code']}" if link["code"] else ""
+            also = f" (also: {', '.join(link['synonyms'])})" if link["synonyms"] else ""
+            log(f"  [MESH] {name}{code}{also}")
+        return kept, triples, links
+
+    @staticmethod
     def extrair(texto, modelo_llm, temp_llm, log, ner=None, client: LLMClient | None = None, with_taxonomy=True,
                 options: ExtractionOptions | None = None):
         """text -> (taxonomy, triples). Separate from OWL building so it can be tested/reused."""
@@ -112,6 +130,7 @@ class HybridEngine:
         options = options or ExtractionOptions()
         # Where entities come from: "ner" (model only), "llm" (Qwen only) or "both" (merged).
         source = options.entities or entity_source()
+        link_to_mesh = (options.linking or linking_mode()) == "mesh"   # a typo fails here, before the models load
         # O Ollama só é conferido se alguma etapa for usar o LLM. Quando já se sabe que vai (entidades pelo LLM ou
         # taxonomia), confere logo, antes do NER; senão, só se as relações caírem no LLM (sem checkpoint do PURE).
         clients: list[LLMClient | None] = [client]
@@ -175,8 +194,14 @@ class HybridEngine:
             triples = filter_by_domain(list(best.values()), log)
         log(f"> [RELATIONS] {len(triples)} triples kept.")
 
+        links: dict[str, dict] = {}
+        if link_to_mesh:
+            uniq, triples, links = HybridEngine._unify(uniq, triples, texto, log)
+
         # with_taxonomy=False (avaliação de triplas): cada entidade fica na sua classe-base, sem chamar o LLM.
         taxonomy = ask_taxonomy(llm(), uniq, texto, temp_llm, log) if with_taxonomy else validate_taxonomy({}, uniq)
+        if links:
+            taxonomy["links"] = links
         return taxonomy, triples
 
     # ---- public API used by the GUI -----------------------------------------------------

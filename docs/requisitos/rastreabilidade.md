@@ -19,7 +19,7 @@ Liga cada requisito ao código que o implementa e aos testes que o verificam. Os
 - [Requisitos sem teste automatizado](#requisitos-sem-teste-automatizado)
 - [Requisitos com cobertura parcial](#requisitos-com-cobertura-parcial)
 
-Total: 193 requisitos (168 funcionais e 25 não funcionais); 192 com pelo menos um teste automatizado.
+Total: 198 requisitos (173 funcionais e 25 não funcionais); 197 com pelo menos um teste automatizado.
 
 ## Extração de entidades
 
@@ -40,6 +40,8 @@ Total: 193 requisitos (168 funcionais e 25 não funcionais); 192 com pelo menos 
 | [ENT-13](especificacoes/extracao-de-entidades/spec.md#requisito-texto-sem-entidades-ent-13) Texto sem entidades | `omaker/pipeline/engine.py` | `test_engine_extraction.py::test_generation_without_entities_fails_with_the_message_and_writes_no_owl` |
 | [ENT-14](especificacoes/extracao-de-entidades/spec.md#requisito-rótulos-e-sintomas-com-o-ner-do-bc5cdr-ent-14) Rótulos e sintomas com o NER do BC5CDR | `omaker/nlp/ner.py`, `omaker/ontology/alignment.py` | `test_ner_model.py::test_bc5cdr_maps_chemical_to_drug_and_disease_to_disease`<br>`test_ner_model.py::test_bc5cdr_disease_matching_the_symptom_ontology_becomes_symptom`<br>`test_ner_model.py::test_d4data_does_not_retype_diseases_by_the_symptom_ontology` |
 | [ENT-15](especificacoes/extracao-de-entidades/spec.md#requisito-pedaços-de-nome-descartados-pelo-ner-ent-15) Pedaços de nome descartados pelo NER | `omaker/nlp/ner.py` | `test_ner_model.py::test_ner_drops_a_drug_that_is_the_start_of_a_protein_name`<br>`test_ner_model.py::test_ner_keeps_a_drug_only_near_a_protein_name`<br>`test_ner_model.py::test_ner_judges_each_mention_by_its_own_context`<br>`test_ner_model.py::test_protein_rule_is_only_for_drugs`<br>`test_ner_model.py::test_ner_drops_a_mention_made_only_of_an_empty_word`<br>`test_ner_model.py::test_ner_keeps_mentions_with_meaning_of_their_own` |
+| [ENT-16](especificacoes/extracao-de-entidades/spec.md#requisito-código-do-mesh-para-cada-nome-ent-16) Código do MeSH para cada nome | `omaker/nlp/linking.py`, `omaker/nlp/mesh_build.py`, `omaker/resources/mesh.tsv.gz` | `test_linking.py::test_name_is_linked_to_its_mesh_code`<br>`test_linking.py::test_a_descriptor_wins_over_a_supplementary_concept_with_the_same_name`<br>`test_linking.py::test_abbreviation_is_read_from_its_definition_in_the_text`<br>`test_linking.py::test_other_parentheses_are_not_abbreviations`<br>`test_linking.py::test_abbreviation_is_linked_through_its_long_form`<br>`test_linking.py::test_bundled_dictionary_joins_known_synonyms`<br>`test_linking.py::test_bundled_dictionary_states_its_source_and_version`<br>`test_linking.py::test_dictionary_keeps_only_chemicals_diseases_and_rare_diseases`<br>`test_linking.py::test_building_twice_gives_the_same_bytes` |
+| [ENT-17](especificacoes/extracao-de-entidades/spec.md#requisito-nomes-do-mesmo-conceito-juntados-ent-17) Nomes do mesmo conceito juntados | `omaker/nlp/linking.py`, `omaker/pipeline/engine.py` | `test_linking.py::test_names_of_one_concept_become_one_entity_with_the_others_as_synonyms`<br>`test_linking.py::test_a_mesh_name_represents_the_concept_even_when_another_name_is_longer`<br>`test_linking.py::test_triples_are_renamed_and_repeated_facts_keep_the_best_confidence`<br>`test_linking.py::test_relation_of_a_concept_with_itself_is_dropped`<br>`test_linking.py::test_names_outside_mesh_are_kept_and_only_spelling_variants_are_joined`<br>`test_linking.py::test_engine_joins_the_names_of_one_concept_when_linking_is_on` |
 
 ## Extração de relações
 
@@ -79,6 +81,7 @@ Total: 193 requisitos (168 funcionais e 25 não funcionais); 192 com pelo menos 
 | [ONT-15](especificacoes/geracao-de-ontologia/spec.md#requisito-caminho-do-protégé-repassado-ont-15) Caminho do Protégé repassado | `omaker/pipeline/engine.py`, `omaker/ontology/builder.py` | `test_owl_builder.py::test_gerar_ontologia_passes_protege_exe_to_find_java`<br>`test_owl_builder.py::test_atualizar_ontologia_passes_protege_exe_to_find_java` |
 | [ONT-16](especificacoes/geracao-de-ontologia/spec.md#requisito-abrir-no-protégé-ont-16) Abrir no Protégé | `omaker/ontology/protege.py` | `test_protege.py::test_opens_with_argument_list`<br>`test_protege.py::test_path_with_spaces_passed_as_one_argument`<br>`test_protege.py::test_missing_exe_raises`<br>`test_protege.py::test_missing_owl_raises` |
 | [ONT-17](especificacoes/geracao-de-ontologia/spec.md#requisito-ontologia-de-terceiros-lida-sem-rede-nem-código-ont-17) Ontologia de terceiros lida sem rede nem código | `omaker/ontology/builder.py` | `test_owl_builder.py::test_loading_never_follows_imports_nor_runs_python_modules` |
+| [ONT-18](especificacoes/geracao-de-ontologia/spec.md#requisito-código-e-sinônimos-gravados-no-indivíduo-ont-18) Código e sinônimos gravados no indivíduo | `omaker/ontology/builder.py`, `omaker/ontology/alignment.py` | `test_linking.py::test_code_and_synonyms_are_saved_in_the_owl_file`<br>`test_linking.py::test_without_links_no_annotation_property_is_created` |
 
 ## Atualização de ontologia
 
@@ -94,6 +97,7 @@ Total: 193 requisitos (168 funcionais e 25 não funcionais); 192 com pelo menos 
 | [ATU-08](especificacoes/atualizacao-de-ontologia/spec.md#requisito-atualização-idempotente-atu-08) Atualização idempotente | `omaker/ontology/builder.py` | `test_alignment.py::test_second_update_is_idempotent`<br>`test_alignment.py::test_idempotent_after_save_and_reload` |
 | [ATU-09](especificacoes/atualizacao-de-ontologia/spec.md#requisito-ontologia-do-omaker-sem-alinhamento-atu-09) Ontologia do OMAKER sem alinhamento | `omaker/ontology/builder.py` | `test_alignment.py::test_new_ontology_unchanged` |
 | [ATU-10](especificacoes/atualizacao-de-ontologia/spec.md#requisito-cópia-de-segurança-antes-de-sobrescrever-atu-10) Cópia de segurança antes de sobrescrever | `omaker/ontology/builder.py`, `omaker/pipeline/engine.py` | `tests/test_hybrid_engine.py::test_updater_keeps_a_backup_of_the_original_owl` |
+| [ATU-11](especificacoes/atualizacao-de-ontologia/spec.md#requisito-indivíduo-reaproveitado-pelo-código-do-mesh-atu-11) Indivíduo reaproveitado pelo código do MeSH | `omaker/ontology/builder.py` | `test_linking.py::test_update_reuses_the_individual_that_already_has_the_code`<br>`test_linking.py::test_repeating_the_update_adds_nothing` |
 
 ## Sinônimos
 
@@ -243,6 +247,7 @@ Total: 193 requisitos (168 funcionais e 25 não funcionais); 192 com pelo menos 
 | [CFG-11](especificacoes/configuracao/spec.md#requisito-modelo-informado-pelo-usuário-cfg-11) Modelo informado pelo usuário | `omaker/ui/pages/settings.py` | `test_ui_pages.py::test_typed_model_is_added_to_the_list_and_selected`<br>`test_ui_pages.py::test_typed_model_already_in_the_list_is_not_duplicated`<br>`test_ui_pages.py::test_typed_model_already_in_the_list_is_selected`<br>`test_ui_pages.py::test_blank_model_name_is_not_added`<br>`test_ui_pages.py::test_added_model_is_saved_with_the_list` |
 | [CFG-12](especificacoes/configuracao/spec.md#requisito-prompt-de-relações-escolhido-por-variável-cfg-12) Prompt de relações escolhido por variável | `omaker/config.py` | `test_config.py::test_llm_prompt_defaults_to_handwritten`<br>`test_config.py::test_invalid_llm_prompt_raises`<br>`test_llm_relations_prompt.py::test_env_is_read_at_call_time` |
 | [CFG-13](especificacoes/configuracao/spec.md#requisito-ner-escolhido-por-variável-cfg-13) NER escolhido por variável | `omaker/config.py`, `omaker/nlp/ner.py`, `omaker/domain/labels.py` | `test_config.py::test_ner_model_defaults_to_d4data`<br>`test_config.py::test_invalid_ner_model_raises_with_the_valid_values`<br>`test_ner_model.py::test_bc5cdr_uses_its_name_and_pinned_revision`<br>`test_ner_model.py::test_ner_model_is_read_when_the_ner_is_created` |
+| [CFG-14](especificacoes/configuracao/spec.md#requisito-ligação-ao-mesh-escolhida-por-variável-cfg-14) Ligação ao MeSH escolhida por variável | `omaker/config.py`, `omaker/pipeline/engine.py` | `test_config.py::test_linking_is_off_by_default_and_normalized`<br>`test_config.py::test_invalid_linking_raises_with_the_valid_values`<br>`test_linking.py::test_engine_without_linking_keeps_every_name_and_never_loads_the_dictionary`<br>`test_linking.py::test_engine_reads_linking_from_the_environment`<br>`test_linking.py::test_invalid_linking_option_is_refused` |
 
 ## Requisitos não funcionais
 

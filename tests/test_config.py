@@ -85,3 +85,18 @@ def test_invalid_llm_prompt_raises():
 
     with pytest.raises(ValueError, match="OMAKER_LLM_PROMPT.*default ou optimized"):
         llm_prompt({"OMAKER_LLM_PROMPT": "optimised"})
+
+
+# ---- OMAKER_LINKING: ligação ao MeSH
+@pytest.mark.parametrize("env, expected", [({}, "off"), ({"OMAKER_LINKING": " "}, "off"), ({"OMAKER_LINKING": "MeSH"}, "mesh")])
+def test_linking_is_off_by_default_and_normalized(env, expected):
+    from omaker.config import linking
+
+    assert linking(env) == expected
+
+
+def test_invalid_linking_raises_with_the_valid_values():
+    from omaker.config import linking
+
+    with pytest.raises(ValueError, match="OMAKER_LINKING.*off ou mesh"):
+        linking({"OMAKER_LINKING": "umls"})

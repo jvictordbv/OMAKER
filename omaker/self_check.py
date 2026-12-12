@@ -49,7 +49,8 @@ def _data_files() -> list[str]:
 
     from omaker.paths import package_resource, project_root
 
-    missing = [str(p) for p in (package_resource("symp.owl"), project_root() / "LICENSE") if not p.is_file()]
+    missing = [str(p) for p in (package_resource("symp.owl"), package_resource("mesh.tsv.gz"),
+                                  project_root() / "LICENSE") if not p.is_file()]
     hermit = Path(owlready2.__file__).parent / "hermit"
     if not hermit.is_dir():
         missing.append(str(hermit))

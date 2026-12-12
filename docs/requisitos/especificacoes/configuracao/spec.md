@@ -181,3 +181,15 @@ Fonte: `omaker/config.py`, `omaker/nlp/ner.py`, `omaker/domain/labels.py` ; Veri
 - **DADO** `OMAKER_NER_MODEL` vazio
 - **QUANDO** o pipeline detecta as entidades
 - **ENTÃO** usa o NER de sempre, sem nenhuma diferença
+
+### Requisito: Ligação ao MeSH escolhida por variável (CFG-14)
+
+O sistema DEVE ler `OMAKER_LINKING` na hora da extração, aceitando `off` (ou vazio, o padrão) e `mesh`, e DEVE recusar qualquer outro valor com uma mensagem que diga os valores válidos. Com `off`, o dicionário NÃO DEVE ser lido e o resultado DEVE ser o de sempre.
+
+Fonte: `omaker/config.py`, `omaker/pipeline/engine.py` ; Verificado por: `tests/test_config.py::test_linking_is_off_by_default_and_normalized`, `tests/test_config.py::test_invalid_linking_raises_with_the_valid_values`, `tests/test_linking.py::test_engine_without_linking_keeps_every_name_and_never_loads_the_dictionary`, `tests/test_linking.py::test_engine_reads_linking_from_the_environment`, `tests/test_linking.py::test_invalid_linking_option_is_refused`
+
+#### Cenário: sem a variável
+
+- **DADO** `OMAKER_LINKING` vazio
+- **QUANDO** o sistema extrai as relações
+- **ENTÃO** cada nome continua sendo uma entidade, e o dicionário não é lido

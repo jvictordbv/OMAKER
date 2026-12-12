@@ -55,5 +55,6 @@ Um registro aceito não é reescrito. Se a decisão muda, escreve-se um registro
 | [0015](0015-otimizacao-do-prompt-com-dspy.md) | Otimização do prompt de relações com DSPy | Proposta | 2026-11-25 |
 | [0016](0016-encoder-biomedico-no-pure.md) | Encoder biomédico (BiomedBERT) no PURE | Proposta | 2026-12-09 |
 | [0017](0017-bc5cdr-somado-ao-treino-do-pure.md) | BC5CDR somado ao treino do PURE | Descartada | 2026-12-09 |
+| [0018](0018-ligacao-dos-nomes-ao-mesh.md) | Ligação dos nomes ao MeSH | Aceita como opção desligada | 2026-12-12 |
 
 A visão de conjunto das decisões, ligada à arquitetura, está em [seção 09 da documentação de arquitetura](../arquitetura/09-decisoes.md).

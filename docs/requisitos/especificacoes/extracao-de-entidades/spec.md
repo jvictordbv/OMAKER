@@ -225,3 +225,33 @@ Fonte: `omaker/nlp/ner.py` ; Verificado por: `tests/test_ner_model.py::test_ner_
 - **DADO** o texto "Metformin suppresses toll-like receptor 4 signaling."
 - **QUANDO** o NER marca "Metformin" como fármaco
 - **ENTÃO** a menção é mantida
+
+### Requisito: Código do MeSH para cada nome (ENT-16)
+
+Com a ligação ligada (CFG-14), o sistema DEVE procurar cada nome no dicionário do MeSH que vai no pacote, no ramo do tipo dele (químicos para `DRUG`; doenças para `DISEASE` e `SYMPTOM`). A busca DEVE ignorar maiúsculas, acentos e pontuação, e aceitar a sigla definida no próprio texto, o plural e outra ordem das palavras. Nome que não está no dicionário DEVE ficar sem código. O dicionário DEVE dizer a fonte e a versão na primeira linha, e NÃO DEVE conter nomes tirados dos corpora anotados.
+
+Fonte: `omaker/nlp/linking.py`, `omaker/nlp/mesh_build.py`, `omaker/resources/mesh.tsv.gz` ; Verificado por: `tests/test_linking.py::test_name_is_linked_to_its_mesh_code`, `tests/test_linking.py::test_a_descriptor_wins_over_a_supplementary_concept_with_the_same_name`, `tests/test_linking.py::test_abbreviation_is_read_from_its_definition_in_the_text`, `tests/test_linking.py::test_other_parentheses_are_not_abbreviations`, `tests/test_linking.py::test_abbreviation_is_linked_through_its_long_form`, `tests/test_linking.py::test_bundled_dictionary_joins_known_synonyms`, `tests/test_linking.py::test_bundled_dictionary_states_its_source_and_version`, `tests/test_linking.py::test_dictionary_keeps_only_chemicals_diseases_and_rare_diseases`, `tests/test_linking.py::test_building_twice_gives_the_same_bytes`
+
+#### Cenário: sigla definida no texto
+
+- **DADO** o texto "Patients with type 2 diabetes (T2D) were seen."
+- **QUANDO** o sistema procura "T2D"
+- **ENTÃO** encontra o código de "type 2 diabetes"
+
+#### Cenário: nome fora do dicionário
+
+- **DADO** um nome que não está no MeSH
+- **QUANDO** o sistema procura o código
+- **ENTÃO** o nome fica sem código, e nenhum código parecido é usado
+
+### Requisito: Nomes do mesmo conceito juntados (ENT-17)
+
+Com a ligação ligada, o sistema DEVE juntar numa só entidade os nomes com o mesmo código, ou com a mesma escrita a menos de maiúsculas e pontuação. A entidade DEVE ficar com um nome que exista no MeSH (o mais longo, se houver mais de um), e os outros viram sinônimos. As relações DEVEM passar para o nome escolhido: um fato repetido fica uma vez, com a maior confiança, e a relação de um conceito com ele mesmo é descartada. O log DEVE mostrar o código e os nomes juntados.
+
+Fonte: `omaker/nlp/linking.py`, `omaker/pipeline/engine.py` ; Verificado por: `tests/test_linking.py::test_names_of_one_concept_become_one_entity_with_the_others_as_synonyms`, `tests/test_linking.py::test_a_mesh_name_represents_the_concept_even_when_another_name_is_longer`, `tests/test_linking.py::test_triples_are_renamed_and_repeated_facts_keep_the_best_confidence`, `tests/test_linking.py::test_relation_of_a_concept_with_itself_is_dropped`, `tests/test_linking.py::test_names_outside_mesh_are_kept_and_only_spelling_variants_are_joined`, `tests/test_linking.py::test_engine_joins_the_names_of_one_concept_when_linking_is_on`
+
+#### Cenário: o mesmo fato com dois nomes
+
+- **DADO** "Aspirin causes T2D" e "Acetylsalicylic acid causes type 2 diabetes"
+- **QUANDO** o sistema junta os nomes
+- **ENTÃO** sobra um fato, entre "Acetylsalicylic acid" e "type 2 diabetes"
