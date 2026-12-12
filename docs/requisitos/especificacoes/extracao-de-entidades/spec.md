@@ -207,3 +207,21 @@ Fonte: `omaker/nlp/ner.py`, `omaker/ontology/alignment.py` ; Verificado por: `te
 - **QUANDO** o NER marca "nausea" e "nephrotoxicity" como `Disease`
 - **ENTÃO** "nausea", que é rótulo da Symptom Ontology, fica `SYMPTOM`
 - **E** "nephrotoxicity" continua `DISEASE`
+
+### Requisito: Pedaços de nome descartados pelo NER (ENT-15)
+
+O sistema DEVE descartar a menção do NER que seja só um pedaço de um nome maior, em dois casos: o fármaco seguido, na mesma frase e com no máximo duas palavras no meio, por uma palavra que forma nome de proteína (`receptor`, `synthase`, `transporter`, `enzyme`, `gene` e as demais de `PROTEIN_NAME_REST`); e a menção formada só por uma palavra sem sentido próprio (`EMPTY_TERMS`, como `disorder` ou `acute`). Um verbo, um particípio ou uma conjunção no meio impede o primeiro caso. A menção descartada DEVE ir para as detecções ignoradas do log. As menções propostas pelo LLM não passam por essa regra.
+
+Fonte: `omaker/nlp/ner.py` ; Verificado por: `tests/test_ner_model.py::test_ner_drops_a_drug_that_is_the_start_of_a_protein_name`, `tests/test_ner_model.py::test_ner_keeps_a_drug_only_near_a_protein_name`, `tests/test_ner_model.py::test_ner_judges_each_mention_by_its_own_context`, `tests/test_ner_model.py::test_protein_rule_is_only_for_drugs`, `tests/test_ner_model.py::test_ner_drops_a_mention_made_only_of_an_empty_word`, `tests/test_ner_model.py::test_ner_keeps_mentions_with_meaning_of_their_own`
+
+#### Cenário: químico dentro do nome de uma proteína
+
+- **DADO** o texto "The dopamine D2 receptor was blocked."
+- **QUANDO** o NER marca "dopamine" como fármaco
+- **ENTÃO** a menção é descartada e aparece no log como ignorada
+
+#### Cenário: químico que age sobre uma proteína
+
+- **DADO** o texto "Metformin suppresses toll-like receptor 4 signaling."
+- **QUANDO** o NER marca "Metformin" como fármaco
+- **ENTÃO** a menção é mantida

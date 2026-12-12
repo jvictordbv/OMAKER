@@ -139,6 +139,62 @@ def test_ner_returns_mentions_in_text_order(make_ner):
     assert [e.text for e in model.extract(text)] == ["Fever", "nausea", "aspirin"]
 
 
+# ---- ENT-15: menções que são parte do nome de uma proteína ou palavras sem sentido próprio
+@pytest.mark.parametrize("text, word", [
+    ("NMDA receptor blockade was tested.", "NMDA"),
+    ("They measured inducible NO synthase levels.", "NO"),
+    ("The angiotensin-converting enzyme was inhibited.", "angiotensin"),
+    ("The androgen-receptor gene was mutated.", "androgen"),
+    ("The dopamine D2 receptor was blocked.", "dopamine"),
+    ("The serotonin transporter gene was studied.", "serotonin"),
+])
+def test_ner_drops_a_drug_that_is_the_start_of_a_protein_name(make_ner, text, word):
+    model = make_ner(lambda s: [_item(s, word, "Medication", 0.97)])
+    assert model.extract(text) == []
+    assert model.last_rejected == [(word, "Medication", pytest.approx(0.97))]
+
+
+@pytest.mark.parametrize("text, word", [
+    ("Metformin suppresses toll-like receptor 4 signaling.", "Metformin"),       # há um verbo no meio
+    ("Sorafenib, a kinase inhibitor, was given.", "Sorafenib"),                   # há uma vírgula no meio
+    ("Bupivacaine stimulates COX-2 gene expression.", "Bupivacaine"),
+    ("Streptozotocin-treated receptor knockout mice were used.", "Streptozotocin"),
+    ("She received dopamine. Receptor levels rose.", "dopamine"),                  # outra frase
+    ("Aspirin and receptor antagonists were compared.", "Aspirin"),
+])
+def test_ner_keeps_a_drug_only_near_a_protein_name(make_ner, text, word):
+    model = make_ner(lambda s: [_item(s, word, "Medication", 0.97)] if word in s else [])
+    assert [e.text for e in model.extract(text)] == [word]
+
+
+def test_ner_judges_each_mention_by_its_own_context(make_ner):
+    text = "Dopamine was infused. The dopamine receptor was blocked."
+    model = make_ner(lambda s: [_item(s, "Dopamine" if "Dopamine" in s else "dopamine", "Medication", 0.97)])
+    (e,) = model.extract(text)
+    assert e.start == 0
+
+
+def test_protein_rule_is_only_for_drugs(make_ner):
+    text = "The melanoma receptor status was recorded."
+    model = make_ner(lambda s: [_item(s, "melanoma", "Disease_disorder", 0.9)])
+    assert [e.text for e in model.extract(text)] == ["melanoma"]
+
+
+@pytest.mark.parametrize("word", ["Acute", "disorder", "deficits", "pressure", "in"])
+def test_ner_drops_a_mention_made_only_of_an_empty_word(make_ner, word):
+    text = f"The {word} was recorded."
+    model = make_ner(lambda s: [_item(s, word, "Disease_disorder", 0.8, start=s.index(f" {word} ") + 1)])
+    assert model.extract(text) == []
+
+
+@pytest.mark.parametrize("mention", ["toxicity", "memory deficits", "acute pain", "bipolar disorder"])
+def test_ner_keeps_mentions_with_meaning_of_their_own(make_ner, mention):
+    # "toxicity" sozinha é anotada como doença no BioRED (19 de 19 menções no treino e na validação)
+    text = f"The {mention} was recorded."
+    model = make_ner(lambda s: [_item(s, mention, "Disease_disorder", 0.8)])
+    assert [e.text for e in model.extract(text)] == [mention]
+
+
 # ---- NER escolhível (OMAKER_NER_MODEL): d4data (padrão) ou bc5cdr, registro 0014
 def test_default_ner_is_d4data_with_its_pinned_revision(make_ner):
     from omaker.domain.labels import NER_MODEL_REVISION
