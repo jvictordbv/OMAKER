@@ -1,5 +1,7 @@
 import os
 
+import pytest
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 
@@ -166,3 +168,42 @@ def test_added_model_is_saved_with_the_list(qtbot, tmp_path, monkeypatch):
     page.salvar_configuracoes()
     assert cfg.value("modelo") == "qwen3:8b-q4_K_M"
     assert list(cfg.value("lista_modelos_disponiveis")) == ["qwen3:8b", "qwen3:8b-q4_K_M"]
+
+
+# ---- CFG-15: ligação ao MeSH na tela
+def test_linking_is_checked_on_the_first_run_and_left_to_the_environment(qtbot, tmp_path):
+    page, _cfg = _settings_page(qtbot, tmp_path)
+    assert page.check_ligacao.isChecked() and page.ligacao() is None
+
+
+def test_first_run_shows_the_linking_turned_off_by_the_environment(qtbot, tmp_path, monkeypatch):
+    monkeypatch.setenv("OMAKER_LINKING", "off")
+    page, _cfg = _settings_page(qtbot, tmp_path)
+    assert not page.check_ligacao.isChecked()
+
+
+@pytest.mark.parametrize("marcada, valor", [(False, "off"), (True, "mesh")])
+def test_saved_linking_choice_is_kept_and_wins_over_the_environment(qtbot, tmp_path, monkeypatch, marcada, valor):
+    from PySide6.QtWidgets import QMessageBox
+
+    monkeypatch.setattr(QMessageBox, "information", lambda *a, **k: None)
+    page, _cfg = _settings_page(qtbot, tmp_path)
+    page.check_ligacao.setChecked(marcada)
+    page.salvar_configuracoes()
+    monkeypatch.setenv("OMAKER_LINKING", "mesh" if valor == "off" else "off")
+    again, _cfg = _settings_page(qtbot, tmp_path)
+    assert again.check_ligacao.isChecked() is marcada and again.ligacao() == valor
+
+
+def test_linking_text_is_readable_on_the_white_card(qtbot, tmp_path):
+    """No tema escuro do Windows, o texto da opção saía branco sobre o cartão branco."""
+    from PySide6.QtCore import QSettings
+
+    from omaker.ui import main_window as m
+
+    win = m.OntoApp(configuracoes=QSettings(str(tmp_path / "cfg.ini"), QSettings.IniFormat))
+    qtbot.addWidget(win)
+    win.show()
+    check = win.pagina_configuracoes.check_ligacao
+    check.ensurePolished()
+    assert check.palette().windowText().color().lightness() < 128

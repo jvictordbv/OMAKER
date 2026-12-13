@@ -40,12 +40,12 @@ sequenceDiagram
   E->>P: load(checkpoint) e predict(pares)
   P-->>E: relacao e confianca por par, com temperatura aplicada
   E->>E: limite de confianca, melhor tripla por chave, filter_by_domain
-  opt OMAKER_LINKING=mesh
-    E->>E: unify, junta os nomes do mesmo conceito do MeSH
-  end
   E->>L: ask_taxonomy
   L-->>E: classes, instancias, disjuncoes
   E->>E: validate_taxonomy
+  opt ligacao ao MeSH ligada (padrao)
+    E->>E: concepts, codigo de cada nome e nomes do mesmo conceito
+  end
   E->>B: new_world_ontology(IRI) e populate
   B->>H: sync_reasoner_hermit
   H-->>B: consistente, inconsistente ou erro

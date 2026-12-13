@@ -1,10 +1,10 @@
-"""Ligação dos nomes ao MeSH (ENT-16, ENT-17), com um dicionário pequeno no lugar do empacotado."""
+"""Ligação dos nomes ao MeSH (ENT-16, ENT-17, ONT-18, ATU-11), com um dicionário pequeno no lugar do empacotado."""
 import gzip
 
 import pytest
 
 from omaker.domain.entities import Entity
-from omaker.nlp.linking import MeshLinker, abbreviations, unify
+from omaker.nlp.linking import MeshLinker, abbreviations, concepts
 
 ROWS = [
     ("D003924", "I", "H", "Diabetes Mellitus, Type 2"), ("D003924", "I", "P", "Type 2 Diabetes Mellitus"),
@@ -66,7 +66,7 @@ def test_abbreviation_is_linked_through_its_long_form(linker):
     assert linker.link("T2D", "DISEASE") is None
 
 
-# ---- ENT-17: nomes do mesmo conceito viram um indivíduo só
+# ---- ENT-17: nomes do mesmo conceito, sem perder nenhum
 TEXT = "Aspirin was given to patients with type 2 diabetes (T2D). Acetylsalicylic acid worsened T2D."
 
 
@@ -74,43 +74,22 @@ def _entities(*items):
     return [Entity(t, i, i + len(t), e, 0.9) for i, (t, e) in enumerate(items)]
 
 
-def test_names_of_one_concept_become_one_entity_with_the_others_as_synonyms(linker):
+def test_names_of_one_concept_are_grouped_and_none_is_lost(linker):
     entities = _entities(("Aspirin", "DRUG"), ("type 2 diabetes", "DISEASE"), ("T2D", "DISEASE"),
                          ("Acetylsalicylic acid", "DRUG"))
-    kept, _triples, links = unify(entities, [], TEXT, linker)
-    assert [e.text for e in kept] == ["Acetylsalicylic acid", "type 2 diabetes"]   # o nome mais longo representa
-    assert links == {"Acetylsalicylic acid": {"code": "D001241", "synonyms": ["Aspirin"]},
-                     "type 2 diabetes": {"code": "D003924", "synonyms": ["T2D"]}}
+    assert concepts(entities, TEXT, linker) == [
+        {"code": "D001241", "names": ["Aspirin", "Acetylsalicylic acid"]},
+        {"code": "D003924", "names": ["type 2 diabetes", "T2D"]}]
 
 
-def test_a_mesh_name_represents_the_concept_even_when_another_name_is_longer(linker):
-    entities = _entities(("the hypertensions", "DISEASE"), ("hypertension", "DISEASE"))
-    kept, _triples, links = unify(entities, [], "", linker)
-    assert [e.text for e in kept] == ["hypertension"]
-    assert links == {"hypertension": {"code": "D006973", "synonyms": ["the hypertensions"]}}
+def test_a_symptom_and_a_disease_with_the_same_code_are_one_concept(linker):
+    entities = _entities(("high blood pressure", "SYMPTOM"), ("hypertension", "DISEASE"))
+    assert concepts(entities, "", linker) == [{"code": "D006973", "names": ["high blood pressure", "hypertension"]}]
 
 
-def test_triples_are_renamed_and_repeated_facts_keep_the_best_confidence(linker):
-    entities = _entities(("type 2 diabetes", "DISEASE"), ("T2D", "DISEASE"), ("Aspirin", "DRUG"))
-    triples = [("Aspirin", "DRUG", "treats", "T2D", "DISEASE", 0.9),
-               ("aspirin", "DRUG", "treats", "type 2 diabetes", "DISEASE", 0.6),
-               ("Aspirin", "DRUG", "causes", "T2D", "DISEASE", None)]
-    _kept, out, _links = unify(entities, triples, TEXT, linker)
-    assert out == [("Aspirin", "DRUG", "treats", "type 2 diabetes", "DISEASE", 0.9),
-                   ("Aspirin", "DRUG", "causes", "type 2 diabetes", "DISEASE", None)]
-
-
-def test_relation_of_a_concept_with_itself_is_dropped(linker):
-    entities = _entities(("type 2 diabetes", "DISEASE"), ("T2D", "DISEASE"))
-    _kept, out, _links = unify(entities, [("T2D", "DISEASE", "causes", "type 2 diabetes", "DISEASE", 0.8)], TEXT, linker)
-    assert out == []
-
-
-def test_names_outside_mesh_are_kept_and_only_spelling_variants_are_joined(linker):
+def test_names_outside_mesh_are_grouped_only_by_spelling(linker):
     entities = _entities(("drug X-12", "DRUG"), ("drug X 12", "DRUG"), ("drug Y", "DRUG"))
-    kept, _triples, links = unify(entities, [], "", linker)
-    assert [e.text for e in kept] == ["drug X-12", "drug Y"]
-    assert links == {"drug X-12": {"code": None, "synonyms": ["drug X 12"]}}
+    assert concepts(entities, "", linker) == [{"code": None, "names": ["drug X-12", "drug X 12"]}]
 
 
 # ---- dicionário empacotado
@@ -168,29 +147,29 @@ def extract(stub_ner, monkeypatch, linker, tmp_path):
     return run
 
 
-def test_engine_joins_the_names_of_one_concept_when_linking_is_on(extract):
-    tax, triples, log = extract(linking="mesh")
-    assert [(t[0], t[2], t[3]) for t in triples] == [("Acetylsalicylic acid", "causes", "type 2 diabetes")]
-    assert set(tax["instances"]) == {"Acetylsalicylic acid", "type 2 diabetes"}
-    assert tax["links"]["type 2 diabetes"] == {"code": "D003924", "synonyms": ["T2D"]}
-    assert "> [MESH] 2 of 2 concepts linked; 2 names joined." in log
-    assert "  [MESH] type 2 diabetes = MESH:D003924 (also: T2D)" in log
+def test_engine_links_by_default_and_changes_no_name_nor_relation(extract):
+    tax, triples, log = extract()
+    off_tax, off_triples, _log = extract(linking="off")
+    assert triples == off_triples and len(triples) == 2
+    assert tax["instances"] == off_tax["instances"] and len(tax["instances"]) == 4
+    assert {"code": "D003924", "names": ["type 2 diabetes", "T2D"]} in tax["concepts"]
+    assert "> [MESH] 4 of 4 names have a MeSH code." in log
+    assert "  [MESH] type 2 diabetes = T2D (MESH:D003924)" in log
 
 
-def test_engine_without_linking_keeps_every_name_and_never_loads_the_dictionary(extract, monkeypatch):
+def test_engine_without_linking_never_loads_the_dictionary(extract, monkeypatch):
     from omaker.nlp import linking
 
     def forbidden():
         raise AssertionError("o dicionário não deveria ser lido")
 
     monkeypatch.setattr(linking, "mesh_linker", forbidden)
-    tax, triples, _log = extract()
-    assert len(triples) == 2 and len(tax["instances"]) == 4 and "links" not in tax
+    assert "concepts" not in extract(linking="off")[0]
 
 
 def test_engine_reads_linking_from_the_environment(extract, monkeypatch):
-    monkeypatch.setenv("OMAKER_LINKING", "mesh")
-    assert len(extract()[0]["instances"]) == 2
+    monkeypatch.setenv("OMAKER_LINKING", "off")
+    assert "concepts" not in extract()[0]
 
 
 def test_invalid_linking_option_is_refused():
@@ -200,57 +179,104 @@ def test_invalid_linking_option_is_refused():
         ExtractionOptions(linking="umls")
 
 
-# ---- no arquivo OWL (GER, ATU)
-def _populate(onto, instances, links=None, triples=()):
+@pytest.mark.parametrize("method", ["gerar_ontologia", "atualizar_ontologia"])
+def test_public_methods_pass_the_choice_to_the_extraction(method, monkeypatch):
+    from omaker.pipeline.engine import HybridEngine
+
+    class Stop(Exception):
+        pass
+
+    def fake(*_args, options=None, **_kwargs):
+        raise Stop(options.linking)
+
+    monkeypatch.setattr(HybridEngine, "extrair", staticmethod(fake))
+    args = {"gerar_ontologia": ("txt", "a", "m", 0.1, "", "", print), "atualizar_ontologia": ("a.owl", "txt", print)}
+    with pytest.raises(Stop, match="off"):
+        getattr(HybridEngine, method)(*args[method], linking="off")
+
+
+# ---- no arquivo OWL (ONT-18, ATU-11)
+T2D = {"code": "D003924", "names": ["type 2 diabetes", "T2D"]}
+
+
+def _populate(onto, instances, concepts=None, triples=(), **taxonomy):
     from omaker.ontology.builder import populate
 
-    tax = {"classes": {}, "instances": instances, "disjoint": []}
-    return populate(onto, tax if links is None else {**tax, "links": links}, list(triples), log=lambda m: None)
+    tax = {"classes": {}, "instances": instances, "disjoint": [], **taxonomy}
+    return populate(onto, tax if concepts is None else {**tax, "concepts": concepts}, list(triples), log=lambda m: None)
 
 
-def _annotations(world, individual):
-    from omaker.ontology.alignment import DB_XREF, EXACT_SYNONYM
+def _codes(world, individual):
+    from omaker.ontology.alignment import DB_XREF
 
-    return sorted(world[DB_XREF][individual]), sorted(world[EXACT_SYNONYM][individual])
-
-
-def test_code_and_synonyms_are_saved_in_the_owl_file(tmp_path):
-    from omaker.ontology.builder import load_world_ontology, new_world_ontology, save
-
-    _world, onto = new_world_ontology("http://t.org/x.owl")
-    _populate(onto, {"type 2 diabetes": "Disease"}, {"type 2 diabetes": {"code": "D003924", "synonyms": ["T2D"]}})
-    world, again = load_world_ontology(save(onto, str(tmp_path / "x.owl")))
-    assert _annotations(world, again.type_2_diabetes) == (["MESH:D003924"], ["T2D"])
+    return list(world[DB_XREF][individual])
 
 
-def test_update_reuses_the_individual_that_already_has_the_code():
+def _same(individual):
+    """Nomes marcados como iguais a este, nos dois sentidos e por meio de outros."""
+    found, pending = set(), [individual]
+    while pending:
+        one = pending.pop()
+        for other in individual.namespace.ontology.individuals():
+            if other not in found and other is not one and (other in one.equivalent_to or one in other.equivalent_to):
+                found.add(other)
+                pending.append(other)
+    return {i.name for i in found - {individual}}
+
+
+@pytest.fixture
+def onto():
     from omaker.ontology.builder import new_world_ontology
 
-    world, onto = new_world_ontology("http://t.org/x.owl")
-    _populate(onto, {"type 2 diabetes": "Disease"}, {"type 2 diabetes": {"code": "D003924", "synonyms": []}})
-    added = _populate(onto, {"T2D": "Disease", "Aspirin": "Drug"}, {"T2D": {"code": "D003924", "synonyms": []}},
-                      [("Aspirin", "DRUG", "causes", "T2D", "DISEASE", 0.9)])
-    assert added == 1 and {i.name for i in onto.individuals()} == {"type_2_diabetes", "Aspirin"}
-    assert onto.Aspirin.causes == [onto.type_2_diabetes]
-    assert _annotations(world, onto.type_2_diabetes) == (["MESH:D003924"], ["T2D"])
+    return new_world_ontology("http://t.org/x.owl")[1]
 
 
-def test_repeating_the_update_adds_nothing():
-    from omaker.ontology.builder import new_world_ontology
+def test_every_name_stays_and_the_same_concept_is_marked_in_the_file(onto, tmp_path):
+    from omaker.ontology.builder import load_world_ontology, save
 
-    world, onto = new_world_ontology("http://t.org/x.owl")
-    for _ in range(2):
-        _populate(onto, {"type 2 diabetes": "Disease"}, {"type 2 diabetes": {"code": "D003924", "synonyms": ["T2D"]}})
-    assert _annotations(world, onto.type_2_diabetes) == (["MESH:D003924"], ["T2D"])
+    _populate(onto, {"type 2 diabetes": "Disease", "T2D": "Disease"}, [T2D])
+    path = save(onto, str(tmp_path / "x.owl"))
+    assert "owl:sameAs" in (tmp_path / "x.owl").read_text(encoding="utf-8")
+    world, again = load_world_ontology(path)
+    assert {i.name for i in again.individuals()} == {"type_2_diabetes", "T2D"}
+    assert _codes(world, again.T2D) == _codes(world, again.type_2_diabetes) == ["MESH:D003924"]
+    assert _same(again.T2D) == {"type_2_diabetes"} and _same(again.type_2_diabetes) == {"T2D"}
 
 
-def test_without_links_no_annotation_property_is_created():
-    from omaker.ontology.alignment import DB_XREF, EXACT_SYNONYM
-    from omaker.ontology.builder import new_world_ontology
+def test_symptom_and_disease_share_the_code_but_are_not_marked_as_the_same(onto):
+    """Sintoma e doença são classes disjuntas: owl:sameAs entre os dois deixaria a ontologia inconsistente."""
+    _populate(onto, {"high blood pressure": "Symptom", "hypertension": "Disease", "Hypertensive": "Disease"},
+              [{"code": "D006973", "names": ["high blood pressure", "hypertension", "Hypertensive"]}])
+    assert _same(onto.high_blood_pressure) == set() and _same(onto.hypertension) == {"Hypertensive"}
+    assert _codes(onto.world, onto.high_blood_pressure) == _codes(onto.world, onto.hypertension) == ["MESH:D006973"]
 
-    world, onto = new_world_ontology("http://t.org/x.owl")
-    _populate(onto, {"type 2 diabetes": "Disease"})
-    assert world[DB_XREF] is None and world[EXACT_SYNONYM] is None
+
+def test_disjoint_subclasses_are_not_marked_as_the_same(onto):
+    _populate(onto, {"type 2 diabetes": "Chronic", "T2D": "Acute"}, [T2D],
+              classes={"Chronic": "Disease", "Acute": "Disease"}, disjoint=[["Chronic", "Acute"]])
+    assert _same(onto.T2D) == set()
+
+
+def test_update_connects_the_new_name_to_the_individual_that_has_the_code(onto):
+    _populate(onto, {"type 2 diabetes": "Disease"}, [{"code": "D003924", "names": ["type 2 diabetes"]}])
+    _populate(onto, {"T2D": "Disease", "Aspirin": "Drug"}, [{"code": "D003924", "names": ["T2D"]}],
+              [("Aspirin", "DRUG", "causes", "T2D", "DISEASE", 0.9)])
+    assert {i.name for i in onto.individuals()} == {"type_2_diabetes", "T2D", "Aspirin"}
+    assert _same(onto.T2D) == {"type_2_diabetes"} and onto.Aspirin.causes == [onto.T2D]
+
+
+def test_repeating_the_update_adds_nothing(onto):
+    for _ in range(3):
+        _populate(onto, {"type 2 diabetes": "Disease", "T2D": "Disease"}, [T2D])
+    assert _codes(onto.world, onto.T2D) == ["MESH:D003924"]
+    assert len(onto.type_2_diabetes.equivalent_to) + len(onto.T2D.equivalent_to) == 1
+
+
+def test_without_linking_nothing_is_marked(onto):
+    from omaker.ontology.alignment import DB_XREF
+
+    _populate(onto, {"type 2 diabetes": "Disease", "T2D": "Disease"})
+    assert onto.world[DB_XREF] is None and _same(onto.T2D) == set()
 
 
 # ---- geração do dicionário (ENT-16)

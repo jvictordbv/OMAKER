@@ -12,14 +12,13 @@ import types
 from dataclasses import dataclass
 
 import owlready2
-from owlready2 import AllDisjoint, AnnotationProperty, ObjectProperty, Thing, World, sync_reasoner_hermit
+from owlready2 import AllDisjoint, AnnotationProperty, ObjectProperty, Thing, ThingClass, World, sync_reasoner_hermit
 from owlready2.base import OwlReadyInconsistentOntologyError, owl_imports, owlready_python_module
 
 from omaker.domain.labels import BASE_CLASSES, RELATION_DOMAIN, ROOT_CLASS
 from omaker.domain.text import to_identifier
 from omaker.ontology.alignment import (
     DB_XREF,
-    EXACT_SYNONYM,
     OBO_IN_OWL,
     OMAKER_NAMESPACE,
     aligned_class,
@@ -69,9 +68,52 @@ def _annotation_property(onto, iri: str):
         return types.new_class(iri.removeprefix(OBO_IN_OWL), (AnnotationProperty,))
 
 
+def _mark_same_concepts(onto, concepts: list[dict], individuals: dict, disjoint: list[set]) -> None:
+    """Saves the MeSH code of each name and marks the names of one concept with owl:sameAs. Every name stays.
+
+    Individuals of disjoint classes (a symptom and a disease) only share the code: owl:sameAs between them would
+    make the ontology inconsistent.
+    """
+    xref = _annotation_property(onto, DB_XREF)
+
+    def ancestors(ind) -> set:
+        return {a for c in ind.is_a if isinstance(c, ThingClass) for a in c.ancestors()}
+
+    def clash(a, b) -> bool:
+        of_a, of_b = ancestors(a), ancestors(b)
+        return any(x is not y for group in disjoint for x in group & of_a for y in group & of_b)
+
+    def connected(a, group) -> bool:
+        """a is already marked as the same as a member of the group (equivalent_to.indirect() is cached)."""
+        return any(a in other.equivalent_to or other in a.equivalent_to for other in group)
+
+    by_code: dict[str, list] = {}   # what an earlier text left in this ontology
+    for ind in onto.individuals():
+        for code in xref[ind]:
+            by_code.setdefault(code, []).append(ind)
+
+    for concept in concepts:
+        members = [individuals[n.lower()] for n in concept["names"] if n.lower() in individuals]
+        if concept["code"]:
+            code = f"MESH:{concept['code']}"
+            for ind in members:
+                if code not in xref[ind]:
+                    xref[ind].append(code)
+            members = by_code.get(code, []) + members
+        groups: list[list] = []
+        for ind in dict.fromkeys(members):
+            group = next((g for g in groups if not any(clash(ind, other) for other in g)), None)
+            if group is None:
+                groups.append([ind])
+                continue
+            if not connected(ind, group):
+                group[0].equivalent_to.append(ind)
+            group.append(ind)
+
+
 def populate(onto, taxonomy: dict, triples: list, log=print):
     """taxonomy: {"classes": {name: parent}, "instances": {name: class}, "disjoint": [[...]]} and, with linking on,
-    "links": {name: {"code": MeSH code or None, "synonyms": [...]}}
+    "concepts": [{"code": MeSH code or None, "names": [...]}]
     triples: (subject, subject_type, relation, object, object_type, confidence|None)
     """
     # Ontologia externa (ex.: symp.owl): reaproveita classes-base que já existem nela, pelo rótulo, e cria o
@@ -137,32 +179,12 @@ def populate(onto, taxonomy: dict, triples: list, log=print):
                 prop.domain.append(classes[domain])
             props[rel] = prop
 
-        links = taxonomy.get("links", {})
-        xref = _annotation_property(onto, DB_XREF) if links else {}
-        synonym = _annotation_property(onto, EXACT_SYNONYM) if links else {}
-        by_code = {code: ind for ind in onto.individuals() for code in xref[ind]} if links else {}
-
-        def annotate(ind, name, link):
-            """Saves the code and the other names of the concept, without repeating what is already there."""
-            code = f"MESH:{link['code']}" if link["code"] else None
-            if code and code not in xref[ind]:
-                xref[ind].append(code)
-                by_code[code] = ind
-            known = {norm_term(t) for t in [*ind.label, *synonym[ind]]}
-            for other in [name, *link["synonyms"]]:
-                if norm_term(other) not in known:
-                    synonym[ind].append(other)
-                    known.add(norm_term(other))
-
         individuals = {}
         for name, cls_name in taxonomy["instances"].items():
             ident = to_identifier(name)
             if ident in classes:  # an individual must not share an IRI with a class
                 ident += "_ind"
-            link = links.get(name)
-            ind = by_code.get(f"MESH:{link['code']}") if link and link["code"] else None
-            if ind is None:
-                ind = lookup(ident)
+            ind = lookup(ident)
             if ind is None:
                 target = classes[cls_name]
                 if external:  # a classe que a ontologia já tem para essa entidade, se houver, é mais específica
@@ -173,8 +195,6 @@ def populate(onto, taxonomy: dict, triples: list, log=print):
                         log(f"  [ALIGN] {name} -> {match.iri}")
                 ind = target(ident, namespace=ns)
                 ind.label.append(name)
-            if link:
-                annotate(ind, name, link)
             individuals[name.lower()] = ind
 
         added = 0
@@ -201,6 +221,8 @@ def populate(onto, taxonomy: dict, triples: list, log=print):
             add_disjoint([classes[c] for c in group if c in classes and classes[c] not in reused])
         # base types never overlap
         add_disjoint([classes[b] for b in BASE_CLASSES.values() if classes[b] not in reused])
+        if taxonomy.get("concepts"):
+            _mark_same_concepts(onto, taxonomy["concepts"], individuals, existing)
 
     log(f"> [OWL] {len(classes) - 1} classes, {len(individuals)} individuals, {added} new relations.")
     return added

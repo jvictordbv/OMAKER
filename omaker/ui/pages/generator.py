@@ -124,6 +124,7 @@ class GeneratorPage(PipelineRunnerMixin, QWidget):
             modelo_llm=modelo_llm, temp_llm=temp_llm, pasta_destino=pasta_destino,
             uri_base=uri_base,
             protege_exe=self.settings.caminho_protege(),
+            linking=self.settings.ligacao(),
         )
 
     # ---- execução em segundo plano (PipelineRunnerMixin)

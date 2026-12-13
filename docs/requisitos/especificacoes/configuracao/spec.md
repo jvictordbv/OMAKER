@@ -184,12 +184,24 @@ Fonte: `omaker/config.py`, `omaker/nlp/ner.py`, `omaker/domain/labels.py` ; Veri
 
 ### Requisito: Ligação ao MeSH escolhida por variável (CFG-14)
 
-O sistema DEVE ler `OMAKER_LINKING` na hora da extração, aceitando `off` (ou vazio, o padrão) e `mesh`, e DEVE recusar qualquer outro valor com uma mensagem que diga os valores válidos. Com `off`, o dicionário NÃO DEVE ser lido e o resultado DEVE ser o de sempre.
+O sistema DEVE ler `OMAKER_LINKING` na hora da extração, aceitando `mesh` (ou vazio, o padrão) e `off`, e DEVE recusar qualquer outro valor com uma mensagem que diga os valores válidos. Com `off`, o dicionário NÃO DEVE ser lido.
 
-Fonte: `omaker/config.py`, `omaker/pipeline/engine.py` ; Verificado por: `tests/test_config.py::test_linking_is_off_by_default_and_normalized`, `tests/test_config.py::test_invalid_linking_raises_with_the_valid_values`, `tests/test_linking.py::test_engine_without_linking_keeps_every_name_and_never_loads_the_dictionary`, `tests/test_linking.py::test_engine_reads_linking_from_the_environment`, `tests/test_linking.py::test_invalid_linking_option_is_refused`
+Fonte: `omaker/config.py`, `omaker/pipeline/engine.py` ; Verificado por: `tests/test_config.py::test_linking_is_on_by_default_and_normalized`, `tests/test_config.py::test_invalid_linking_raises_with_the_valid_values`, `tests/test_linking.py::test_engine_without_linking_never_loads_the_dictionary`, `tests/test_linking.py::test_engine_reads_linking_from_the_environment`, `tests/test_linking.py::test_invalid_linking_option_is_refused`
 
-#### Cenário: sem a variável
+#### Cenário: ligação desligada
 
-- **DADO** `OMAKER_LINKING` vazio
+- **DADO** `OMAKER_LINKING=off`
 - **QUANDO** o sistema extrai as relações
-- **ENTÃO** cada nome continua sendo uma entidade, e o dicionário não é lido
+- **ENTÃO** o dicionário não é lido, e nenhum nome recebe código
+
+### Requisito: Ligação ao MeSH na tela de Configurações (CFG-15)
+
+A tela de Configurações DEVE ter uma opção para ligar e desligar a ligação ao MeSH, marcada por padrão. A escolha gravada DEVE valer para o Gerador e para o Atualizador, mesmo que `OMAKER_LINKING` diga outra coisa. Sem escolha gravada, vale a variável.
+
+Fonte: `omaker/ui/pages/settings.py`, `omaker/ui/pages/generator.py`, `omaker/ui/pages/updater.py`, `omaker/pipeline/engine.py` ; Verificado por: `tests/test_ui_pages.py::test_linking_is_checked_on_the_first_run_and_left_to_the_environment`, `tests/test_ui_pages.py::test_first_run_shows_the_linking_turned_off_by_the_environment`, `tests/test_ui_pages.py::test_saved_linking_choice_is_kept_and_wins_over_the_environment`, `tests/test_ui_pages.py::test_linking_text_is_readable_on_the_white_card`, `tests/test_ui_generation.py::test_pages_pass_the_linking_choice_to_the_engine`, `tests/test_linking.py::test_public_methods_pass_the_choice_to_the_extraction`
+
+#### Cenário: opção desmarcada
+
+- **DADO** a opção desmarcada e gravada
+- **QUANDO** uma ontologia é gerada
+- **ENTÃO** nenhum nome recebe código nem marca

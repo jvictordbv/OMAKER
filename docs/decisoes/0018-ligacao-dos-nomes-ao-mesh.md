@@ -1,6 +1,6 @@
 # 0018. Ligação dos nomes ao MeSH
 
-- **Status:** Aceita como opção desligada; ligar por padrão depende do João Victor
+- **Status:** Substituída por [0019](0019-marcar-nomes-iguais-sem-juntar.md)
 - **Data:** 2026-12-12
 - **Decidido por:** Gustavo (implementar como opção)
 

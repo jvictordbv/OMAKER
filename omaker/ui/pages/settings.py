@@ -1,7 +1,9 @@
 """Página de configurações e o QSettings do programa, com leitores para as outras páginas."""
+import os
 
 from PySide6.QtCore import QSettings, Qt
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QFileDialog,
     QFormLayout,
@@ -95,6 +97,11 @@ class SettingsPage(QWidget):
         form_layout.addRow(QLabel("Executável do Protégé (.exe):"), layout_protege)
         # ----------------------------------------------
 
+        self.check_ligacao = QCheckBox("Marcar nomes diferentes do mesmo conceito, pelo MeSH")
+        self.check_ligacao.setToolTip("Grava o código do MeSH e indica quais nomes são a mesma doença ou o mesmo "
+                                      "fármaco. Nenhum nome é retirado da ontologia.")
+        form_layout.addRow(QLabel("Nomes repetidos:"), self.check_ligacao)
+
         btn_salvar = QPushButton("💾  Gravar Todas as Configurações")
         btn_salvar.clicked.connect(self.salvar_configuracoes)
         form_layout.addRow(btn_salvar)
@@ -139,6 +146,7 @@ class SettingsPage(QWidget):
         self.configuracoes.setValue("caminho_protege", self.input_protege.text().strip().strip('"'))
         # -------------------------------------
 
+        self.configuracoes.setValue("ligacao_mesh", self.check_ligacao.isChecked())
         self.configuracoes.setValue("modelo", self.combo_modelo.currentText())
         lista_modelos = [self.combo_modelo.itemText(i) for i in range(self.combo_modelo.count())]
         self.configuracoes.setValue("lista_modelos_disponiveis", lista_modelos)
@@ -153,6 +161,9 @@ class SettingsPage(QWidget):
         # --- CARREGA O CAMINHO DO PROTÉGÉ ---
         self.input_protege.setText(self.configuracoes.value("caminho_protege", ""))
         # ------------------------------------
+
+        ligacao = self.ligacao() or os.environ.get("OMAKER_LINKING", "").strip().lower()
+        self.check_ligacao.setChecked(ligacao != "off")
 
         temp_salva = int(self.configuracoes.value("temperatura", 10))
         self.slider_temp.setValue(temp_salva)
@@ -171,6 +182,12 @@ class SettingsPage(QWidget):
             self.combo_modelo.setCurrentIndex(index_modelo)
 
     # ---- leitores usados pelas páginas de trabalho
+    def ligacao(self) -> str | None:
+        """mesh ou off, como gravado; None sem preferência gravada (o motor lê OMAKER_LINKING, cujo padrão é mesh)."""
+        if not self.configuracoes.contains("ligacao_mesh"):
+            return None
+        return "mesh" if self.configuracoes.value("ligacao_mesh", True, type=bool) else "off"
+
     def uri_base(self) -> str:
         return str(self.configuracoes.value("uri_base", "") or DEFAULT_URI_BASE)
 

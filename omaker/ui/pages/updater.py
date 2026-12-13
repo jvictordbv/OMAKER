@@ -119,6 +119,7 @@ class UpdaterPage(PipelineRunnerMixin, QWidget):
             modelo_llm=self.settings.modelo(),
             temp_llm=self.settings.temperatura(),
             protege_exe=self.settings.caminho_protege(),
+            linking=self.settings.ligacao(),
         )
 
     # ---- execução em segundo plano (PipelineRunnerMixin)

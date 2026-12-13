@@ -98,7 +98,7 @@ Variáveis de ambiente opcionais, lidas na hora do uso:
 | `OMAKER_LLM_SEED` | (nenhuma) | Semente enviada ao Ollama |
 | `OMAKER_LLM_PROMPT` | `default` | Prompt de relações do LLM: `default` (escrito à mão) ou `optimized` (ver [Otimização do prompt](#otimização-do-prompt-de-relações-do-llm-dspy-opcional)) |
 | `OMAKER_NER_MODEL` | `d4data` | NER biomédico: `d4data` (`d4data/biomedical-ner-all`) ou `bc5cdr` (`judithrosell/BC5CDR_PubMedBERT_NER`; só químicos e doenças, e as doenças com rótulo ou sinônimo exato na Symptom Ontology viram sintomas) |
-| `OMAKER_LINKING` | `off` | `mesh` junta os nomes do mesmo conceito ("type 2 diabetes" e "T2D") e grava o código do MeSH na ontologia; `off` não muda nada |
+| `OMAKER_LINKING` | `mesh` | `mesh` grava o código do MeSH e marca quais nomes são o mesmo conceito ("type 2 diabetes" e "T2D"), sem retirar nenhum; `off` desliga. A opção gravada na tela de Configurações vale mais que a variável |
 | `OMAKER_JAVA` | (procura automática) | `java.exe` usado pelo HermiT |
 
 As preferências da interface (modelo, temperatura, pastas, Protégé) ficam salvas pelo próprio programa.
