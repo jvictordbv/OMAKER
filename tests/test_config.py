@@ -88,8 +88,8 @@ def test_invalid_llm_prompt_raises():
 
 
 # ---- OMAKER_LINKING: ligação ao MeSH
-@pytest.mark.parametrize("env, expected", [({}, "off"), ({"OMAKER_LINKING": " "}, "off"), ({"OMAKER_LINKING": "MeSH"}, "mesh")])
-def test_linking_is_off_by_default_and_normalized(env, expected):
+@pytest.mark.parametrize("env, expected", [({}, "mesh"), ({"OMAKER_LINKING": " "}, "mesh"), ({"OMAKER_LINKING": "OFF"}, "off")])
+def test_linking_is_on_by_default_and_normalized(env, expected):
     from omaker.config import linking
 
     assert linking(env) == expected

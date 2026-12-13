@@ -244,14 +244,14 @@ Fonte: `omaker/nlp/linking.py`, `omaker/nlp/mesh_build.py`, `omaker/resources/me
 - **QUANDO** o sistema procura o código
 - **ENTÃO** o nome fica sem código, e nenhum código parecido é usado
 
-### Requisito: Nomes do mesmo conceito juntados (ENT-17)
+### Requisito: Nomes do mesmo conceito reconhecidos (ENT-17)
 
-Com a ligação ligada, o sistema DEVE juntar numa só entidade os nomes com o mesmo código, ou com a mesma escrita a menos de maiúsculas e pontuação. A entidade DEVE ficar com um nome que exista no MeSH (o mais longo, se houver mais de um), e os outros viram sinônimos. As relações DEVEM passar para o nome escolhido: um fato repetido fica uma vez, com a maior confiança, e a relação de um conceito com ele mesmo é descartada. O log DEVE mostrar o código e os nomes juntados.
+Com a ligação ligada, o sistema DEVE reconhecer como um conceito só os nomes com o mesmo código, ou com a mesma escrita a menos de maiúsculas e pontuação. Nenhum nome DEVE ser retirado ou trocado, e as relações DEVEM ser as mesmas que sairiam sem a ligação. O log DEVE mostrar quantos nomes têm código e quais são o mesmo conceito.
 
-Fonte: `omaker/nlp/linking.py`, `omaker/pipeline/engine.py` ; Verificado por: `tests/test_linking.py::test_names_of_one_concept_become_one_entity_with_the_others_as_synonyms`, `tests/test_linking.py::test_a_mesh_name_represents_the_concept_even_when_another_name_is_longer`, `tests/test_linking.py::test_triples_are_renamed_and_repeated_facts_keep_the_best_confidence`, `tests/test_linking.py::test_relation_of_a_concept_with_itself_is_dropped`, `tests/test_linking.py::test_names_outside_mesh_are_kept_and_only_spelling_variants_are_joined`, `tests/test_linking.py::test_engine_joins_the_names_of_one_concept_when_linking_is_on`
+Fonte: `omaker/nlp/linking.py`, `omaker/pipeline/engine.py` ; Verificado por: `tests/test_linking.py::test_names_of_one_concept_are_grouped_and_none_is_lost`, `tests/test_linking.py::test_a_symptom_and_a_disease_with_the_same_code_are_one_concept`, `tests/test_linking.py::test_names_outside_mesh_are_grouped_only_by_spelling`, `tests/test_linking.py::test_engine_links_by_default_and_changes_no_name_nor_relation`
 
-#### Cenário: o mesmo fato com dois nomes
+#### Cenário: o mesmo conceito com dois nomes
 
-- **DADO** "Aspirin causes T2D" e "Acetylsalicylic acid causes type 2 diabetes"
-- **QUANDO** o sistema junta os nomes
-- **ENTÃO** sobra um fato, entre "Acetylsalicylic acid" e "type 2 diabetes"
+- **DADO** um texto com "type 2 diabetes" e "T2D"
+- **QUANDO** o sistema extrai as entidades
+- **ENTÃO** os dois nomes continuam na lista, e o log mostra `type 2 diabetes = T2D (MESH:D003924)`

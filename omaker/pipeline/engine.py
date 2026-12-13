@@ -36,7 +36,7 @@ class ExtractionOptions:
       required) or llm (never loads nor downloads the PURE checkpoint).
     checkpoint: PURE checkpoint; None uses default_checkpoint_path().
     seed: seed sent to Ollama; None reads OMAKER_LLM_SEED.
-    linking: off or mesh (joins the names of one concept and keeps its MeSH code); None reads OMAKER_LINKING.
+    linking: mesh (tells which names are the same concept, with the MeSH code) or off; None reads OMAKER_LINKING.
     """
     entities: str | None = None
     relations: str = "auto"
@@ -108,17 +108,16 @@ class HybridEngine:
         return model.predict(pairs), threshold
 
     @staticmethod
-    def _unify(entities, triples, text, log):
+    def _concepts(entities, text, log):
         from omaker.nlp import linking
 
-        kept, triples, links = linking.unify(entities, triples, text, linking.mesh_linker())
-        linked = sum(link["code"] is not None for link in links.values())
-        log(f"> [MESH] {linked} of {len(kept)} concepts linked; {len(entities) - len(kept)} names joined.")
-        for name, link in links.items():
-            code = f" = MESH:{link['code']}" if link["code"] else ""
-            also = f" (also: {', '.join(link['synonyms'])})" if link["synonyms"] else ""
-            log(f"  [MESH] {name}{code}{also}")
-        return kept, triples, links
+        found = linking.concepts(entities, text, linking.mesh_linker())
+        coded = sum(len(c["names"]) for c in found if c["code"])
+        log(f"> [MESH] {coded} of {len(entities)} names have a MeSH code.")
+        for c in found:
+            if len(c["names"]) > 1:
+                log(f"  [MESH] {' = '.join(c['names'])} ({'MESH:' + c['code'] if c['code'] else 'same spelling'})")
+        return found
 
     @staticmethod
     def extrair(texto, modelo_llm, temp_llm, log, ner=None, client: LLMClient | None = None, with_taxonomy=True,
@@ -194,14 +193,10 @@ class HybridEngine:
             triples = filter_by_domain(list(best.values()), log)
         log(f"> [RELATIONS] {len(triples)} triples kept.")
 
-        links: dict[str, dict] = {}
-        if link_to_mesh:
-            uniq, triples, links = HybridEngine._unify(uniq, triples, texto, log)
-
         # with_taxonomy=False (avaliação de triplas): cada entidade fica na sua classe-base, sem chamar o LLM.
         taxonomy = ask_taxonomy(llm(), uniq, texto, temp_llm, log) if with_taxonomy else validate_taxonomy({}, uniq)
-        if links:
-            taxonomy["links"] = links
+        if link_to_mesh:
+            taxonomy["concepts"] = HybridEngine._concepts(uniq, texto, log)
         return taxonomy, triples
 
     # ---- public API used by the GUI -----------------------------------------------------
@@ -224,18 +219,20 @@ class HybridEngine:
 
     @staticmethod
     def gerar_ontologia(texto, nome_arquivo, modelo_llm, temp_llm, pasta_destino, uri_base, log_callback,
-                        protege_exe=""):
-        taxonomy, triples = HybridEngine.extrair(texto, modelo_llm, temp_llm, log_callback)
+                        protege_exe="", linking=None):
+        taxonomy, triples = HybridEngine.extrair(texto, modelo_llm, temp_llm, log_callback,
+                                                 options=ExtractionOptions(linking=linking))
         return HybridEngine.construir(taxonomy, triples, nome_arquivo, pasta_destino, uri_base, log_callback,
                                       protege_exe=protege_exe)
 
     @staticmethod
     def atualizar_ontologia(caminho_owl, texto, log_callback, modelo_llm=DEFAULT_MODEL, temp_llm=0.1,
-                            protege_exe=""):
+                            protege_exe="", linking=None):
         from omaker.ontology import builder as owl_builder
         from omaker.ontology.java import find_java
 
-        taxonomy, triples = HybridEngine.extrair(texto, modelo_llm, temp_llm, log_callback)
+        taxonomy, triples = HybridEngine.extrair(texto, modelo_llm, temp_llm, log_callback,
+                                                 options=ExtractionOptions(linking=linking))
         world, onto = owl_builder.load_world_ontology(caminho_owl)
         added = owl_builder.populate(onto, taxonomy, triples, log_callback)
         status = owl_builder.run_reasoner(world, log_callback, find_java(protege_exe) or "")

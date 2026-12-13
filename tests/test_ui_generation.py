@@ -294,3 +294,20 @@ def test_update_without_new_evidence_text_warns_and_does_not_run(win, monkeypatc
     page.btn_atualizar.click()
     assert calls == [] and not page.em_execucao()
     assert [m for _t, m in boxes["warning"]] == ["Preencha o texto das novas evidências."]
+
+
+def test_pages_pass_the_linking_choice_to_the_engine(win, qtbot, monkeypatch, tmp_path, boxes):
+    calls = []
+    for method in ("gerar_ontologia", "atualizar_ontologia"):
+        monkeypatch.setattr(HybridEngine, method, lambda **kw: calls.append(kw["linking"]) or _result(tmp_path))
+    win.pagina_configuracoes.configuracoes.setValue("ligacao_mesh", False)
+    page = win.pagina_gerador
+    _fill_generator(page)
+    page.btn_gerar.click()
+    qtbot.waitUntil(lambda: not page.em_execucao(), timeout=5000)
+    page = win.pagina_atualizador
+    page.caminho_owl_atual = str(tmp_path / "base.owl")
+    page.texto_entrada_atualizador.setPlainText("Aspirin caused nausea in some patients.")
+    page.btn_atualizar.click()
+    qtbot.waitUntil(lambda: not page.em_execucao(), timeout=5000)
+    assert calls == ["off", "off"]

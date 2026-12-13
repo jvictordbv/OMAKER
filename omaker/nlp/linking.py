@@ -1,4 +1,4 @@
-"""Links drug, disease and symptom names to MeSH codes, so that two names of one concept become one individual.
+"""Links drug, disease and symptom names to MeSH codes, to tell which names are the same concept.
 
 Only the text and a bundled dictionary are used (omaker/resources/mesh.tsv.gz, built by omaker/nlp/mesh_build.py).
 A name that is not in the dictionary is kept as it is: no guess is made.
@@ -130,10 +130,6 @@ class MeshLinker:
                     return self._any_order[branch, _sorted_words(form)]
         return None
 
-    def is_mesh_name(self, name: str, etype: str) -> bool:
-        """The name is written in MeSH like this (it is not an abbreviation or a plural)."""
-        return (BRANCH.get(etype, ""), name_key(name)) in self._exact
-
     def link(self, name: str, etype: str, short_forms: Mapping[str, str] | None = None) -> str | None:
         """MeSH code of the name, or None. short_forms: the abbreviations defined in the text."""
         branch = BRANCH.get(etype)
@@ -156,38 +152,15 @@ def mesh_linker() -> MeshLinker:
     return MeshLinker.load(package_resource("mesh.tsv.gz"))
 
 
-def unify(entities: list[Entity], triples: list[tuple], text: str, linker: MeshLinker):
-    """Joins the names of one concept: (entities, triples, links).
+def concepts(entities: list[Entity], text: str, linker: MeshLinker) -> list[dict]:
+    """Groups the names that have the same MeSH code, or that differ only in spelling. No name is removed.
 
-    A name that is in MeSH represents the concept (the longest one, if several are) and the others become its synonyms. Triples are renamed; a repeated
-    fact keeps the best confidence, and a relation of a concept with itself is dropped.
-    links: {name: {"code": MeSH code or None, "synonyms": [...]}}, only for names with something to say.
+    Returns [{"code": MeSH code or None, "names": [...]}], only for concepts with a code or with several names.
     """
     short_forms = abbreviations(text)
-    groups: dict[tuple, list[Entity]] = {}
-    codes: dict[tuple, str | None] = {}
+    groups: dict[tuple, dict] = {}
     for e in entities:
         code = linker.link(e.text, e.type, short_forms)
         key = (BRANCH.get(e.type, e.type), code or name_key(e.text) or e.text.lower())
-        groups.setdefault(key, []).append(e)
-        codes[key] = code
-
-    kept, links, chosen = [], {}, {}
-    for key, group in groups.items():
-        main = max(group, key=lambda e: (linker.is_mesh_name(e.text, e.type), len(e.text)))
-        kept.append(main)
-        synonyms = [e.text for e in group if e is not main]
-        if codes[key] or synonyms:
-            links[main.text] = {"code": codes[key], "synonyms": synonyms}
-        for e in group:
-            chosen[e.text.lower()] = main
-
-    best: dict[tuple, tuple] = {}
-    for sub, sub_type, rel, obj, obj_type, conf in triples:
-        s, o = chosen.get(sub.lower()), chosen.get(obj.lower())
-        sub, sub_type = (s.text, s.type) if s else (sub, sub_type)
-        obj, obj_type = (o.text, o.type) if o else (obj, obj_type)
-        fact = (sub.lower(), rel, obj.lower())
-        if sub.lower() != obj.lower() and (fact not in best or (conf or 0) > (best[fact][5] or 0)):
-            best[fact] = (sub, sub_type, rel, obj, obj_type, conf)
-    return kept, list(best.values()), links
+        groups.setdefault(key, {"code": code, "names": []})["names"].append(e.text)
+    return [g for g in groups.values() if g["code"] or len(g["names"]) > 1]

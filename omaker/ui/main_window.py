@@ -72,6 +72,7 @@ class OntoApp(QMainWindow):
             QListWidget::item:hover { background-color: #1e293b; color: #f8fafc; }
             QListWidget::item:selected { background-color: #312e81; color: #e0e7ff; font-weight: bold; }
             QLabel { font-size: 13px; color: #334155; font-weight: 500; }
+            QCheckBox { color: #334155; font-size: 13px; }
             QLineEdit, QTextEdit, QComboBox { background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; font-size: 13px; }
             QLineEdit:focus, QTextEdit:focus, QComboBox:focus { border: 1px solid #4f46e5; }
             QPushButton { background-color: #4f46e5; color: white; padding: 11px; border-radius: 6px; font-size: 13px; font-weight: bold; border: none; }
